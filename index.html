@@ -74,9 +74,13 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94A3B8;
     }
+    /* Ensure tables and grid items never force horizontal viewport overflow */
+    main, section, .grid > div {
+      min-width: 0;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-24 md:pb-10 selection:bg-brand-100 selection:text-brand-900">
+<body class="min-h-screen flex flex-col pb-28 md:pb-10 selection:bg-brand-100 selection:text-brand-900">
 
   <!-- Top App Bar -->
   <header class="sticky top-0 z-30 bg-brand-900 text-white shadow-xs">
@@ -100,28 +104,28 @@
         </div>
 
         <!-- Live Google Sheets Direct API Status & Quick Sync Controls -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           <button type="button" onclick="openSheetsConnectModal()" id="header-sheets-status-btn"
-            class="inline-flex items-center justify-center gap-2 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition cursor-pointer">
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition cursor-pointer min-w-0">
             <span id="header-sheets-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-            <span id="header-sheets-label" class="truncate max-w-[175px] sm:max-w-none">Connect Google Sheet</span>
+            <span id="header-sheets-label" class="truncate max-w-[165px] sm:max-w-none">Connect Google Sheet</span>
           </button>
-          <span id="header-sheets-live-badge" class="hidden inline-flex items-center gap-1.5 min-h-[36px] px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
+          <span id="header-sheets-live-badge" class="hidden inline-flex items-center gap-1.5 min-h-[38px] px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
             <span>Live 5s</span>
           </span>
           <button type="button" onclick="pullFromGoogleSheet()" id="header-sheets-pull-btn"
-            class="hidden inline-flex items-center gap-1 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer whitespace-nowrap"
+            class="hidden inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
             title="Read latest rows from Receipts 2026 Google Sheet">
             <span>&#8635; Read</span>
           </button>
           <button type="button" onclick="pushAllToGoogleSheet()" id="header-sheets-push-btn"
-            class="hidden inline-flex items-center gap-1 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-xs transition cursor-pointer whitespace-nowrap"
+            class="hidden inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
             title="Write all rows to Receipts 2026 Google Sheet">
             <span>&#8679; Write</span>
           </button>
           <button type="button" onclick="downloadFullWorkbookBackup()"
-            class="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer whitespace-nowrap"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer whitespace-nowrap shrink-0"
             title="Download full local backup of your Google Sheet data">
             <span>&#8681; Backup</span>
           </button>
@@ -143,7 +147,7 @@
             Executive Dashboard
           </button>
           <button type="button" data-tab="requirements" class="nav-tab min-h-[38px] px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-200 hover:text-white hover:bg-white/10">
-            Requirements (53)
+            Requirements (180)
           </button>
           <button type="button" data-tab="export" class="nav-tab min-h-[38px] px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-200 hover:text-white hover:bg-white/10">
             Sheet Sync / Export
@@ -487,15 +491,15 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="resetAllReceiptsFilters()" id="all-rcpt-reset-btn"
-              class="hidden min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              class="hidden min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
               Reset Filters
             </button>
             <button type="button" onclick="copyFilteredReceiptsTSV()"
-              class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-2xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap">
               Copy Filtered (TSV)
             </button>
             <button type="button" onclick="switchTab('receipts')"
-              class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap">
               + New Receipt
             </button>
           </div>
@@ -584,7 +588,7 @@
           <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900 mt-1">
             Sri Ayyappa Swami Seva Sangam &mdash; 2026 Sheet Dashboard
           </h2>
-          <p class="text-xs text-slate-500">Live aggregation of <code class="font-mono">Receipts</code>, <code class="font-mono">Careoff</code> &amp; <code class="font-mono">Requirements (53)</code></p>
+          <p class="text-xs text-slate-500">Live aggregation of <code class="font-mono">Receipts</code>, <code class="font-mono">Careoff</code> &amp; <code class="font-mono">Requirements (180)</code></p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
@@ -670,11 +674,11 @@
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">In-Kind Items</span>
               <span id="kpi-req-pct" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">0%</span>
             </div>
-            <p id="kpi-materials-status" class="mt-2 font-display font-bold text-2xl sm:text-3xl text-amber-700 tabular-nums">0 / 53</p>
+            <p id="kpi-materials-status" class="mt-2 font-display font-bold text-2xl sm:text-3xl text-amber-700 tabular-nums">0 / 180</p>
           </div>
           <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span id="kpi-materials-sub" class="tabular-nums">0 material contributions</span>
-            <button type="button" onclick="switchTab('requirements')" class="text-brand-700 font-semibold hover:underline cursor-pointer">View 53 &rarr;</button>
+            <button type="button" onclick="switchTab('requirements')" class="text-brand-700 font-semibold hover:underline cursor-pointer">View 180 &rarr;</button>
           </div>
         </div>
       </section>
@@ -698,7 +702,7 @@
         <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Annadhanam &amp; Pooja Inventory (53 Items)</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Annadhanam &amp; Pooja Inventory (180 Items)</h3>
               <p class="text-xs text-slate-400 mt-0.5">Overall catalog fulfillment across all logged materials</p>
             </div>
             <span id="dash-req-overview-badge" class="text-xs font-mono font-semibold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 tabular-nums">0 Fulfilled</span>
@@ -709,15 +713,15 @@
       </div>
 
       <!-- Main Analytics Grid: Mode Breakdown, Careoff Performance, and Date-Wise Summary -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         <!-- Left 4 Cols: Mode Breakdown + Top Contributors -->
-        <div class="lg:col-span-4 space-y-6 min-w-0">
-          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <div class="lg:col-span-4 space-y-4 sm:space-y-6 min-w-0">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
               Collections by Mode
             </h3>
-            <div class="overflow-x-auto rounded-xl border border-slate-200">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <div class="overflow-x-auto max-w-full rounded-xl border border-slate-200">
+              <table class="w-full min-w-[320px] text-left border-collapse text-xs sm:text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th class="py-2.5 px-3">Mode</th>
@@ -761,7 +765,7 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200 flex-1 max-h-[460px] overflow-y-auto">
+          <div class="overflow-x-auto max-w-full rounded-xl border border-slate-200 flex-1 max-h-[460px] overflow-y-auto">
             <table class="w-full min-w-[380px] text-left border-collapse text-xs sm:text-sm">
               <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500 sticky top-0 z-10">
                 <tr>
@@ -778,8 +782,8 @@
         </div>
 
         <!-- Right 3 Cols: Daily Collection Ledger & Material Highlights -->
-        <div class="lg:col-span-3 space-y-6">
-          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <div class="lg:col-span-3 space-y-4 sm:space-y-6 min-w-0">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Date-Wise Collections
@@ -789,7 +793,7 @@
             <div id="dashboard-daily-list" class="space-y-2 max-h-[220px] overflow-y-auto pr-1"></div>
           </div>
 
-          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Received Materials Log
@@ -804,9 +808,9 @@
       </div>
 
       <!-- Google Sheets Style Pivot Matrix: Careoff x Mode Breakdown + Item Fulfillment Bars -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         <!-- Left 8 Cols: Careoff × Payment Mode Cross-Tab Pivot Table -->
-        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
@@ -818,12 +822,12 @@
               <p class="text-[11px] text-slate-400 mt-0.5">Cross-tabulation of Cash, Online, Cheque &amp; In-Kind Materials by Careoff</p>
             </div>
             <button type="button" onclick="copyCareoffPivotTSV()"
-              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
               Copy Pivot Table (TSV)
             </button>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[420px] overflow-y-auto">
+          <div class="overflow-x-auto max-w-full rounded-xl border border-slate-200 max-h-[420px] overflow-y-auto">
             <table class="w-full min-w-[560px] text-left border-collapse text-xs sm:text-sm">
               <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500 sticky top-0 z-10">
                 <tr>
@@ -843,7 +847,7 @@
         </div>
 
         <!-- Right 4 Cols: Active Requirements Progress Meters -->
-        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 min-w-0">
           <div>
             <div class="flex items-center justify-between mb-2">
               <div>
@@ -853,7 +857,7 @@
                 <p class="text-[11px] text-slate-400">Active &amp; priority items from <code class="font-mono">Requirements</code></p>
               </div>
               <button type="button" onclick="switchTab('requirements')" class="text-xs font-semibold text-brand-700 hover:underline cursor-pointer">
-                All 53 &rarr;
+                All 180 &rarr;
               </button>
             </div>
             <div id="dashboard-req-meters" class="space-y-2.5 max-h-[350px] overflow-y-auto pr-1 pt-1"></div>
@@ -869,10 +873,10 @@
       </div>
 
       <!-- Receipt Book Wise Collection Matrix (20 Books: 001-050 to 951-1000) -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Receipt Book Wise Collections (20 Books &middot; 50 Receipts / Book)
               </h3>
@@ -891,13 +895,13 @@
               <span>Show all 20 books</span>
             </label>
             <button type="button" onclick="copyBookwiseTSV()"
-              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
               Copy Book Wise (TSV)
             </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[520px] overflow-y-auto">
+        <div class="overflow-x-auto max-w-full rounded-xl border border-slate-200 max-h-[520px] overflow-y-auto">
           <table class="w-full min-w-[680px] text-left border-collapse text-xs sm:text-sm">
             <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500 sticky top-0 z-10">
               <tr>
@@ -920,22 +924,22 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- VIEW 3: REQUIREMENTS TRACKER (53 ITEMS)    -->
+    <!-- VIEW 3: REQUIREMENTS TRACKER (180 ITEMS)   -->
     <!-- ========================================== -->
     <div id="view-requirements" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden min-w-0">
         <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
-                Annadhanam &amp; Pooja Requirements (53 Items)
+                Annadhanam Grocery, Vegetables, Fruits &amp; Pooja Requirements (180 Items)
               </h2>
               <span id="req-summary-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
                 0 Fulfilled
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">
-              Live calculation from <code class="font-mono">Receipts!I2:I</code> using bilingual item matching
+              Complete 18/12 Grocery &amp; Provisions (102 items) + Vegetables, Fruits &amp; Leaves (64 items) + Pooja Catalog &middot; Matched with <code class="font-mono">Receipts</code>
             </p>
           </div>
 
@@ -944,7 +948,7 @@
               class="w-full sm:w-56 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-brand-700" />
             <select id="req-status-filter"
               class="w-full sm:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-700 focus:outline-none focus:bg-white focus:border-brand-700">
-              <option value="ALL">All 53 Items</option>
+              <option value="ALL">All 180 Items</option>
               <option value="PENDING">Pending Only</option>
               <option value="PARTIAL">In Progress</option>
               <option value="FULFILLED">Fulfilled</option>
@@ -952,7 +956,7 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto max-h-[680px] overflow-y-auto">
+        <div class="overflow-x-auto max-w-full max-h-[680px] overflow-y-auto">
           <table class="w-full min-w-[680px] text-left border-collapse">
             <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
@@ -975,12 +979,12 @@
     <!-- ========================================== -->
     <!-- VIEW 4: SHEET SYNC / EXPORT                -->
     <!-- ========================================== -->
-    <div id="view-export" class="hidden space-y-6">
+    <div id="view-export" class="hidden space-y-4 sm:space-y-6">
       <!-- Direct Script-Free Google Sheets API v4 Card -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
               <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
                 Direct Google Sheets API Sync (No Apps Script Required)
               </h2>
@@ -989,49 +993,49 @@
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">
-              Connect directly via Google OAuth 2.0 + Sheets REST API v4 to read &amp; write <code class="font-mono font-semibold text-slate-700">Receipts!A2:J</code> every 5 seconds in real time.
+              Connect directly via Google OAuth 2.0 + Sheets REST API v4 to read &amp; write <code class="font-mono font-semibold text-slate-700">Receipts!A2:L</code> every 5 seconds in real time.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openSheetsConnectModal()"
-              class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               Configure &amp; Sign In
             </button>
             <button type="button" onclick="pullFromGoogleSheet()"
-              class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               &#8635; Read from Sheet
             </button>
             <button type="button" onclick="repairSwappedSheetColumns()"
-              class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
               title="Fixes existing rows in Google Sheets where Mode and Amount were swapped">
               Fix Swapped G &amp; H in Sheet
             </button>
             <button type="button" onclick="pushAllToGoogleSheet()"
-              class="px-3.5 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               &#8679; Write All to Sheet
             </button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
             <span class="font-bold text-slatex-900 block">1. Spreadsheet ID</span>
             <span id="sync-summary-sheet-id" class="font-mono text-slate-600 break-all mt-1 block">Not set</span>
           </div>
-          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
             <span class="font-bold text-slatex-900 block">2. Target Tab &amp; Range</span>
             <span id="sync-summary-range" class="font-mono text-slate-600 mt-1 block">Receipts!A2:L</span>
           </div>
-          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
             <span class="font-bold text-slatex-900 block">3. Live Auto-Pull &amp; Sync</span>
             <span id="sync-summary-autosync" class="font-mono text-slate-600 mt-1 block">Pulls every 5s when signed in</span>
           </div>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-          <div>
+          <div class="min-w-0">
             <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
               Google Sheets Manual Backup (<code class="font-mono text-sm">Receipts!A2:L</code>)
             </h2>
@@ -1041,15 +1045,15 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="copyAllReceiptsTSV()"
-              class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               Copy All Rows (TSV)
             </button>
             <button type="button" onclick="downloadReceiptsCSV()"
-              class="px-4 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               Download CSV
             </button>
             <button type="button" onclick="resetToWorkbookDefaults()"
-              class="px-3.5 py-2 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+              class="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap">
               Reset to Initial 6 Rows
             </button>
           </div>
@@ -1082,18 +1086,18 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="createLocalVaultSnapshot()"
-              class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slatex-900 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slatex-900 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap">
               + Save Browser Snapshot
             </button>
             <button type="button" onclick="downloadExcelWorkbookBackup()"
-              class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               Download Excel (.xls)
             </button>
             <button type="button" onclick="downloadFullWorkbookBackup()"
-              class="px-3.5 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               Download Full Backup (.json)
             </button>
-            <label class="px-3.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <label class="flex-1 sm:flex-initial inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap">
               <span>Restore Backup File</span>
               <input type="file" id="restore-backup-file-input" accept=".json,application/json" onchange="handleRestoreBackupFile(event)" class="hidden" />
             </label>
@@ -1156,7 +1160,7 @@
       <span>Dashboard</span>
     </button>
     <button type="button" data-tab="requirements" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
-      <span>Items (53)</span>
+      <span>Items (180)</span>
     </button>
     <button type="button" data-tab="export" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
       <span>Sync</span>
@@ -1170,8 +1174,8 @@
   <div id="toast-container" class="fixed bottom-18 md:bottom-5 left-3 right-3 sm:left-auto sm:right-4 z-50 pointer-events-none flex flex-col items-stretch sm:items-end gap-2"></div>
 
   <!-- Delete Confirmation Modal -->
-  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl border border-slate-200 max-w-sm w-full p-5 shadow-xl space-y-4">
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl border border-slate-200 max-w-sm w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0 font-bold">!</div>
         <div>
@@ -1182,19 +1186,88 @@
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeDeleteModal()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+        <button type="button" onclick="closeDeleteModal()" class="min-h-[38px] px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
           Cancel
         </button>
-        <button type="button" id="confirm-delete-btn" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+        <button type="button" id="confirm-delete-btn" class="min-h-[38px] px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
           Delete Row
         </button>
       </div>
     </div>
   </div>
 
+  <!-- Google Sheets Direct OAuth 2.0 Connection Modal (No Apps Script Needed) -->
+  <div id="sheets-connect-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="font-display font-bold text-base text-slatex-900">Connect Receipts 2026 Google Sheet</h3>
+          <p class="text-[11px] text-slate-500">Direct Google Sheets API v4 OAuth 2.0 &mdash; zero Apps Script required</p>
+        </div>
+        <button type="button" onclick="closeSheetsConnectModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="gs-spreadsheet-input" class="block font-semibold text-slate-700 mb-1">Google Sheet URL or Spreadsheet ID *</label>
+          <input type="text" id="gs-spreadsheet-input" placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
+            class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="gs-tab-name-input" class="block font-semibold text-slate-700 mb-1">Sheet Tab Name</label>
+            <input type="text" id="gs-tab-name-input" value="Receipts" placeholder="Receipts"
+              class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
+          </div>
+          <div>
+            <label for="gs-client-id-input" class="block font-semibold text-slate-700 mb-1">Google OAuth Web Client ID *</label>
+            <input type="text" id="gs-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com"
+              class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slatex-900">Your Exact JavaScript Origin:</span>
+            <button type="button" onclick="copyDetectedOrigin()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-brand-700 cursor-pointer">
+              Copy Origin
+            </button>
+          </div>
+          <code id="gs-detected-origin" class="block font-mono text-[11px] text-slate-700 break-all">Detecting...</code>
+          <p id="gs-origin-warning" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2 mt-1">
+            Note: You are viewing inside a temporary sandboxed preview URL. Download <strong>index.html</strong> and open via localhost or GitHub Pages/Netlify for a permanent OAuth origin.
+          </p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none pt-1">
+          <input type="checkbox" id="gs-auto-sync-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600 cursor-pointer" />
+          <span class="font-medium text-slate-700">Auto-pull every 5 seconds &amp; push on every save/edit</span>
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="disconnectGoogleSheet()"
+          class="min-h-[38px] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer">
+          Disconnect
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeSheetsConnectModal()"
+            class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+            Cancel
+          </button>
+          <button type="button" onclick="saveAndAuthorizeGoogleSheet()"
+            class="min-h-[38px] px-4 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
+            Authorize &amp; Sync Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- WhatsApp Receipt Share Modal -->
-  <div id="whatsapp-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+  <div id="whatsapp-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-base">
@@ -1248,8 +1321,8 @@
   </div>
 
   <!-- WhatsApp Direct Cloud API Settings Modal -->
-  <div id="whatsapp-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-xl space-y-4 my-auto">
+  <div id="whatsapp-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
           <h3 class="font-display font-bold text-base text-slatex-900">WhatsApp Messaging Setup</h3>
@@ -1377,98 +1450,19 @@
     </div>
   </div>
 
-  <!-- Google Sheets Direct API Connection Modal (No Apps Script Needed) -->
-  <div id="sheets-connect-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div>
-          <h3 class="font-display font-bold text-base text-slatex-900">Connect Google Sheets (No Script Required)</h3>
-          <p class="text-[11px] text-slate-500">Direct browser-to-Sheets REST API v4 using Google OAuth 2.0 (pulls every 5s)</p>
-        </div>
-        <button type="button" onclick="closeSheetsConnectModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
-      </div>
-
-      <div class="space-y-3 text-xs">
-        <div class="p-3 rounded-lg bg-blue-50/80 border border-blue-200 text-blue-950 space-y-1.5">
-          <p class="font-bold">Required Google Cloud Origin (Fixes Error 400: origin_mismatch):</p>
-          <p>In Google Cloud Console &rarr; <strong>Credentials &rarr; OAuth 2.0 Client ID &rarr; Authorized JavaScript origins</strong>, add this exact URL:</p>
-          <div class="flex items-center gap-2 pt-0.5">
-            <code id="gs-detected-origin" class="flex-1 px-2.5 py-1.5 rounded bg-white border border-blue-300 font-mono text-[11px] font-bold text-slatex-900 select-all truncate"></code>
-            <button type="button" onclick="copyDetectedOrigin()"
-              class="px-2.5 py-1.5 rounded bg-brand-800 hover:bg-brand-700 text-white text-[11px] font-semibold shrink-0 cursor-pointer">
-              Copy Origin
-            </button>
-          </div>
-          <p id="gs-origin-warning" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-1 rounded">
-            Note: If this preview runs inside a sandboxed/null iframe, host this single HTML file on GitHub Pages, Netlify, or localhost (e.g. <code>http://localhost:5500</code>) to sign in with Google OAuth.
-          </p>
-        </div>
-
-        <div>
-          <label for="gs-spreadsheet-input" class="block text-xs font-semibold text-slate-700 mb-1">
-            Google Sheet URL or Spreadsheet ID <span class="text-red-600">*</span>
-          </label>
-          <input type="text" id="gs-spreadsheet-input" placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit or 1ABC..."
-            class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="gs-tab-name-input" class="block text-xs font-semibold text-slate-700 mb-1">
-              Sheet Tab Name
-            </label>
-            <input type="text" id="gs-tab-name-input" value="Receipts" placeholder="Receipts"
-              class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
-          </div>
-
-          <div>
-            <label for="gs-client-id-input" class="block text-xs font-semibold text-slate-700 mb-1">
-              Google OAuth 2.0 Client ID <span class="text-red-600">*</span>
-            </label>
-            <input type="text" id="gs-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com"
-              class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
-          </div>
-        </div>
-
-        <label class="inline-flex items-center gap-2 pt-1 cursor-pointer select-none">
-          <input type="checkbox" id="gs-auto-sync-checkbox" checked
-            class="w-4 h-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600 cursor-pointer" />
-          <span class="text-xs font-medium text-slate-700">Auto-pull every 5 seconds &amp; write immediately when a receipt is added, edited, or deleted</span>
-        </label>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="disconnectGoogleSheet()"
-          class="min-h-[38px] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer">
-          Disconnect
-        </button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeSheetsConnectModal()"
-            class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
-            Close
-          </button>
-          <button type="button" onclick="saveAndAuthorizeGoogleSheet()"
-            class="min-h-[38px] px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
-            Authorize &amp; Sync Now
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
     // =========================================================================
-    // 1. MASTER CATALOGS & INITIAL WORKBOOK DATA
+    // 1. MASTER WORKBOOK CATALOGS (CAREOFF, 20 BOOKS & 180 REQUIREMENTS)
     // =========================================================================
     const STORAGE_KEY = 'sass_receipts_2026_v1';
     const GS_CONFIG_KEY = 'sass_gs_oauth_config_v1';
-    const WA_CONFIG_KEY = 'sass_wa_cloud_config_v1';
+    const WA_CONFIG_KEY = 'sass_wa_config_v1';
 
     const CAREOFF_CATALOG = [
-      'Ayyappan', 'Balu Swamy', 'Baskar', 'Chandra', 'Chellappa', 'Dhanasekar',
-      'Ganesh', 'Guru', 'Hari', 'Iyer Urshavam - Hari', 'Karthik', 'Kesavan',
-      'KSR', 'KSV', 'Kumar', 'Maharaja', 'Mani', 'Murugan', 'Prakash',
-      'Raja', 'Ramesh', 'Senthil', 'Suresh', 'Venkatesh'
+      'Guru', 'KSR', 'Kesavan', 'Maharaja', 'Balu Swamy', 'KSV', 'Guruswamy',
+      'Ranipet', 'Iyer Urshavam - Hari', 'Suresh', 'Ramesh', 'Karthik',
+      'Vignesh', 'Senthil', 'Prakash', 'Murugan', 'Anand', 'Subramani',
+      'Selvam', 'Manikandan', 'Saravanan', 'Ganesh', 'Rajesh', 'Venkatesh'
     ];
 
     const RECEIPT_BOOKS = Array.from({ length: 20 }, (_, i) => {
@@ -1487,68 +1481,200 @@
     });
 
     const REQUIREMENTS_CATALOG = [
-      { id: 1, en: 'Rice', ta: 'அரிசி', required: 500, unit: 'kg', aliases: ['Ponni Rice', 'Raw Rice'] },
-      { id: 2, en: 'Rava', ta: 'ரவை', required: 50, unit: 'kg', aliases: ['Sooji', 'Suji'] },
-      { id: 3, en: 'Toor Dal', ta: 'துவரம் பருப்பு', required: 100, unit: 'kg', aliases: ['Thuvaram Paruppu'] },
-      { id: 4, en: 'Moong Dal', ta: 'பாசிப்பருப்பு', required: 50, unit: 'kg', aliases: ['Pasi Paruppu'] },
-      { id: 5, en: 'Urad Dal', ta: 'உளுத்தம் பருப்பு', required: 40, unit: 'kg', aliases: ['Ulutham Paruppu'] },
-      { id: 6, en: 'Chana Dal', ta: 'கடலைப்பருப்பு', required: 40, unit: 'kg', aliases: ['Kadalai Paruppu'] },
-      { id: 7, en: 'Sugar', ta: 'சர்க்கரை', required: 100, unit: 'kg', aliases: ['White Sugar'] },
-      { id: 8, en: 'Jaggery', ta: 'வெல்லம்', required: 100, unit: 'kg', aliases: ['Vellam', 'Paagu Vellam'] },
-      { id: 9, en: 'Ghee', ta: 'நெய்', required: 50, unit: 'kg', aliases: ['Pure Ghee', 'Cow Ghee'] },
-      { id: 10, en: 'Gingelly Oil', ta: 'நல்லெண்ணெய்', required: 60, unit: 'ltr', aliases: ['Sesame Oil', 'Nallennai'] },
-      { id: 11, en: 'Cooking Oil', ta: 'சமையல் எண்ணெய்', required: 100, unit: 'ltr', aliases: ['Sunflower Oil', 'Refined Oil'] },
-      { id: 12, en: 'Coconut Oil', ta: 'தேங்காய் எண்ணெய்', required: 30, unit: 'ltr', aliases: ['Thengai Ennai'] },
-      { id: 13, en: 'Cashew nuts', ta: 'முந்திரி', required: 15, unit: 'kg', aliases: ['Cashew', 'Munthiri'] },
-      { id: 14, en: 'Raisins', ta: 'உலர் திராட்சை', required: 15, unit: 'kg', aliases: ['Kismis', 'Dry Grapes'] },
-      { id: 15, en: 'Cardamom', ta: 'ஏலக்காய்', required: 3, unit: 'kg', aliases: ['Elakkai'] },
-      { id: 16, en: 'Camphor', ta: 'கற்பூரம்', required: 10, unit: 'kg', aliases: ['Karpooram'] },
-      { id: 17, en: 'Sandalwood Paste', ta: 'சந்தனம்', required: 5, unit: 'kg', aliases: ['Chandanam'] },
-      { id: 18, en: 'Kumkum', ta: 'குங்குமம்', required: 5, unit: 'kg', aliases: ['Kungumam'] },
-      { id: 19, en: 'Vibhuti', ta: 'விபூதி', required: 10, unit: 'kg', aliases: ['Sacred Ash'] },
-      { id: 20, en: 'Agarbathi', ta: 'ஊதுபத்தி', required: 20, unit: 'box', aliases: ['Incense Sticks'] },
-      { id: 21, en: 'Coconut', ta: 'தேங்காய்', required: 500, unit: 'nos', aliases: ['Thengai'] },
-      { id: 22, en: 'Banana', ta: 'வாழைப்பழம்', required: 1000, unit: 'nos', aliases: ['Vazhaipazham'] },
-      { id: 23, en: 'Banana Leaf', ta: 'வாழை இலை', required: 1500, unit: 'nos', aliases: ['Vazhai Ilai'] },
-      { id: 24, en: 'Betel Leaves', ta: 'வெற்றிலை', required: 500, unit: 'nos', aliases: ['Vetrilai'] },
-      { id: 25, en: 'Betel Nut', ta: 'பாக்கு', required: 5, unit: 'kg', aliases: ['Pakku'] },
-      { id: 26, en: 'Tamarind', ta: 'புளி', required: 40, unit: 'kg', aliases: ['Puli'] },
-      { id: 27, en: 'Salt', ta: 'உப்பு', required: 50, unit: 'kg', aliases: ['Crystal Salt', 'Table Salt'] },
-      { id: 28, en: 'Turmeric Powder', ta: 'மஞ்சள் தூள்', required: 10, unit: 'kg', aliases: ['Manjal Thool'] },
-      { id: 29, en: 'Chilli Powder', ta: 'மிளகாய் தூள்', required: 15, unit: 'kg', aliases: ['Milagai Thool'] },
-      { id: 30, en: 'Coriander Powder', ta: 'மல்லி தூள்', required: 15, unit: 'kg', aliases: ['Malli Thool'] },
-      { id: 31, en: 'Sambar Powder', ta: 'சாம்பார் பொடி', required: 20, unit: 'kg', aliases: ['Sambar Podi'] },
-      { id: 32, en: 'Rasam Powder', ta: 'ரசப்பொடி', required: 10, unit: 'kg', aliases: ['Rasam Podi'] },
-      { id: 33, en: 'Mustard Seeds', ta: 'கடுகு', required: 10, unit: 'kg', aliases: ['Kadugu'] },
-      { id: 34, en: 'Cumin Seeds', ta: 'சீரகம்', required: 10, unit: 'kg', aliases: ['Jeeragam'] },
-      { id: 35, en: 'Black Pepper', ta: 'மிளகு', required: 8, unit: 'kg', aliases: ['Milagu'] },
-      { id: 36, en: 'Fenugreek', ta: 'வெந்தயம்', required: 5, unit: 'kg', aliases: ['Vendhayam'] },
-      { id: 37, en: 'Asafoetida', ta: 'பெருங்காயம்', required: 3, unit: 'kg', aliases: ['Perungayam', 'Hing'] },
-      { id: 38, en: 'Aval (Poha)', ta: 'அவல்', required: 30, unit: 'kg', aliases: ['Flattened Rice'] },
-      { id: 39, en: 'Puffed Rice', ta: 'பொரி', required: 25, unit: 'kg', aliases: ['Pori'] },
-      { id: 40, en: 'Roasted Gram', ta: 'பொட்டுக்கடலை', required: 25, unit: 'kg', aliases: ['Pottukadalai'] },
-      { id: 41, en: 'Honey', ta: 'தேன்', required: 10, unit: 'ltr', aliases: ['Then'] },
-      { id: 42, en: 'Milk', ta: 'பால்', required: 200, unit: 'ltr', aliases: ['Paal'] },
-      { id: 43, en: 'Curd', ta: 'தயிர்', required: 100, unit: 'ltr', aliases: ['Thayir'] },
-      { id: 44, en: 'Rose Water', ta: 'பன்னீர்', required: 15, unit: 'ltr', aliases: ['Panneer'] },
-      { id: 45, en: 'Flowers / Garland', ta: 'பூ / மாலை', required: 50, unit: 'set', aliases: ['Poo', 'Malai', 'Garland'] },
-      { id: 46, en: 'Paper Cups', ta: 'பேப்பர் கப்', required: 3000, unit: 'nos', aliases: ['Tea Cups', 'Water Cups'] },
-      { id: 47, en: 'Water Cans (20L)', ta: 'குடிநீர் கேன்', required: 100, unit: 'nos', aliases: ['Drinking Water'] },
-      { id: 48, en: 'Firewood / Gas', ta: 'விறகு / கேஸ்', required: 10, unit: 'load', aliases: ['Gas Cylinder'] },
-      { id: 49, en: 'Avalakki / Appam Mix', ta: 'அப்பம் மாவு', required: 25, unit: 'kg', aliases: ['Appam'] },
-      { id: 50, en: 'Dry Ginger', ta: 'சுக்கு', required: 5, unit: 'kg', aliases: ['Sukku'] },
-      { id: 51, en: 'Dates', ta: 'பேரீச்சம்பழம்', required: 15, unit: 'kg', aliases: ['Perichampazham'] },
-      { id: 52, en: 'Sugar Candy', ta: 'கற்கண்டு', required: 15, unit: 'kg', aliases: ['Kalkandu'] },
-      { id: 53, en: 'Cotton Wicks', ta: 'பஞ்சு திரி', required: 20, unit: 'pkt', aliases: ['Thiri', 'Wicks'] }
+      // Part 1: 18/12 Morning Grocery & Provisions List (கோமளீஸ்வரன் கோவில் · Items 1–103)
+      { id: 1, en: 'Turmeric Powder', ta: 'மஞ்சள் பொடி', required: 2.5, unit: 'kg', aliases: ['Manjal Podi'] },
+      { id: 2, en: 'Camphor', ta: 'கற்பூரம்', required: 10, unit: 'pkt', aliases: ['Karpooram'] },
+      { id: 3, en: 'Matchbox', ta: 'தீப்பெட்டி', required: 2, unit: 'nos', aliases: ['Theepetti'] },
+      { id: 4, en: 'Raw Rice (Pacharisi)', ta: 'பச்சரிசி', required: 350, unit: 'kg', aliases: ['Rice', 'Pacharisi', 'Ponni Rice'] },
+      { id: 5, en: 'Idli Rice', ta: 'இட்லி அரிசி', required: 35, unit: 'kg', aliases: ['Idli Arisi'] },
+      { id: 6, en: 'Toor Dal', ta: 'துவரம் பருப்பு', required: 45, unit: 'kg', aliases: ['Thuvaram Paruppu'] },
+      { id: 7, en: 'Chana Dal', ta: 'கடலை பருப்பு', required: 55, unit: 'kg', aliases: ['Kadalai Paruppu'] },
+      { id: 8, en: 'Whole Urad Dal', ta: 'உளுத்தம் பருப்பு முழுசு', required: 10, unit: 'kg', aliases: ['Urad Dal', 'Ulutham Paruppu'] },
+      { id: 9, en: 'Split Urad Dal', ta: 'உளுத்தம் பருப்பு உடைத்தது', required: 1, unit: 'kg', aliases: ['Udaiththa Ulutham Paruppu'] },
+      { id: 10, en: 'Moong Dal', ta: 'பயத்தம் பருப்பு', required: 150, unit: 'kg', aliases: ['Payatham Paruppu', 'Pasi Paruppu'] },
+      { id: 11, en: 'Cashew Nuts', ta: 'முந்திரி பருப்பு', required: 10, unit: 'kg', aliases: ['Cashew nuts', 'Munthiri'] },
+      { id: 12, en: 'Charoli (Chironji)', ta: 'சார பருப்பு', required: 1, unit: 'kg', aliases: ['Sara Paruppu'] },
+      { id: 13, en: 'Mustard Seeds', ta: 'கடுகு', required: 1, unit: 'kg', aliases: ['Kadugu'] },
+      { id: 14, en: 'Black Pepper', ta: 'மிளகு', required: 4, unit: 'kg', aliases: ['Milagu'] },
+      { id: 15, en: 'Cumin Seeds', ta: 'சீரகம்', required: 4, unit: 'kg', aliases: ['Jeeragam'] },
+      { id: 16, en: 'Fenugreek', ta: 'வெந்தயம்', required: 1, unit: 'kg', aliases: ['Vendhayam'] },
+      { id: 17, en: 'LG Asafoetida (Block)', ta: 'எல்.ஜி. கட்டி', required: 0.5, unit: 'kg', aliases: ['LG Katti', 'Perungayam', 'Asafoetida'] },
+      { id: 18, en: 'LG Asafoetida (Powder)', ta: 'எல்.ஜி. தூள்', required: 100, unit: 'gm', aliases: ['LG Thool'] },
+      { id: 19, en: 'Dry Red Chilli', ta: 'மிளகாய் வத்தல்', required: 12, unit: 'kg', aliases: ['Milagai Vathal'] },
+      { id: 20, en: 'Coriander Seeds', ta: 'வெள்ளை தனியா', required: 13, unit: 'kg', aliases: ['Vellai Dhaniya'] },
+      { id: 21, en: 'New Tamarind', ta: 'புதிய புளி', required: 13, unit: 'kg', aliases: ['Tamarind', 'Puli', 'Pudhiya Puli'] },
+      { id: 22, en: 'Old Tamarind', ta: 'பழைய புளி', required: 5, unit: 'kg', aliases: ['Pazhaya Puli'] },
+      { id: 23, en: 'White Sesame Seeds', ta: 'வெள்ளை எள்', required: 200, unit: 'gm', aliases: ['Vellai Ellu'] },
+      { id: 24, en: 'Crystal Salt (Rock Salt)', ta: 'கல் உப்பு', required: 30, unit: 'kg', aliases: ['Salt', 'Kal Uppu'] },
+      { id: 25, en: 'Tata Table Salt', ta: 'டாடா சால்ட்', required: 10, unit: 'kg', aliases: ['Tata Salt'] },
+      { id: 26, en: 'Paagu Jaggery', ta: 'பாகு வெல்லம்', required: 35, unit: 'kg', aliases: ['Jaggery', 'Vellam', 'Paagu Vellam'] },
+      { id: 27, en: 'Sugar', ta: 'சர்க்கரை', required: 100, unit: 'kg', aliases: ['White Sugar', 'Sarkkarai'] },
+      { id: 28, en: 'Gingelly Oil (Sesame Oil)', ta: 'நல்லெண்ணெய்', required: 5, unit: 'ltr', aliases: ['Gingelly Oil', 'Nallennai'] },
+      { id: 29, en: 'Coconut Oil', ta: 'தேங்காய் எண்ணெய்', required: 5, unit: 'ltr', aliases: ['Thengai Ennai'] },
+      { id: 30, en: 'Refined Cooking Oil', ta: 'ரீபைண்ட் ஆயில்', required: 15, unit: 'tin', aliases: ['Cooking Oil', 'Refined Oil'] },
+      { id: 31, en: 'Vanaspati Dalda', ta: 'வனஸ்பதி டால்டா', required: 1, unit: 'tin', aliases: ['Dalda'] },
+      { id: 32, en: 'Tutti Frutti', ta: 'ட்ரூட்டி புருட்டி', required: 2, unit: 'kg', aliases: ['Tutti Frutti'] },
+      { id: 33, en: 'Cooking Soda (Aappam Soda)', ta: 'ஆப்ப சோடா', required: 100, unit: 'gm', aliases: ['Aappam Soda', 'Baking Soda'] },
+      { id: 34, en: 'Lemon Kesari Powder', ta: 'லமன் கேசரி பவுடர்', required: 1, unit: 'tin', aliases: ['Kesari Powder'] },
+      { id: 35, en: 'Cardamom', ta: 'ஏலக்காய்', required: 300, unit: 'gm', aliases: ['Elakkai'] },
+      { id: 36, en: 'Nutmeg', ta: 'ஜாதிக்காய்', required: 1, unit: 'pkt', aliases: ['Jathikkai'] },
+      { id: 37, en: 'Raisins (Dry Grapes)', ta: 'திராட்சை', required: 2, unit: 'kg', aliases: ['Raisins', 'Kismis', 'Thiratchai'] },
+      { id: 38, en: 'Cloves', ta: 'லவங்கம்', required: 1, unit: 'pkt', aliases: ['Lavangam'] },
+      { id: 39, en: 'Mace (Jathipathri)', ta: 'ஜாதிபத்திரி', required: 1, unit: 'pkt', aliases: ['Jathipathri'] },
+      { id: 40, en: 'Diamond Sugar Candy', ta: 'டைமண்டு கற்கண்டு', required: 1, unit: 'kg', aliases: ['Sugar Candy', 'Kalkandu'] },
+      { id: 41, en: 'Bournvita', ta: 'போர்ன்விட்டா', required: 1, unit: 'tin', aliases: ['Bournvita'] },
+      { id: 42, en: 'Tea Powder', ta: 'டீத்தூள்', required: 2, unit: 'kg', aliases: ['Tea Thool'] },
+      { id: 43, en: 'Lemon Salt (Citric Acid)', ta: 'லெமன் சால்ட்', required: 1, unit: 'pkt', aliases: ['Lemon Salt'] },
+      { id: 44, en: 'Rose Essence', ta: 'ரோஸ் எசன்ஸ்', required: 1, unit: 'btl', aliases: ['Rose Essence'] },
+      { id: 45, en: 'Almond Essence', ta: 'ஆல்மண்ட் எசன்ஸ்', required: 1, unit: 'btl', aliases: ['Almond Essence'] },
+      { id: 46, en: 'Pineapple Essence', ta: 'பைனாப்பிள் எசன்ஸ்', required: 1, unit: 'btl', aliases: ['Pineapple Essence'] },
+      { id: 47, en: 'Rose Water Bottle', ta: 'பன்னீர் பாட்டில்', required: 1, unit: 'btl', aliases: ['Rose Water', 'Panneer'] },
+      { id: 48, en: 'Bombay Rava (Sooji)', ta: 'பாம்பே ரவா', required: 180, unit: 'kg', aliases: ['Rava', 'Sooji', 'Suji'] },
+      { id: 49, en: 'Maida Flour', ta: 'மைதா மாவு', required: 5, unit: 'kg', aliases: ['Maida'] },
+      { id: 50, en: 'Vermicelli (Semiya)', ta: 'சேமியா', required: 1, unit: 'kg', aliases: ['Semiya'] },
+      { id: 51, en: 'Roasted Gram', ta: 'பொட்டுக்கடலை', required: 15, unit: 'kg', aliases: ['Pottukadalai'] },
+      { id: 52, en: 'Thick Poha (Aval)', ta: 'கெட்டி அவுல்', required: 1, unit: 'kg', aliases: ['Aval (Poha)', 'Ketti Aval'] },
+      { id: 53, en: 'Samba Wheat', ta: 'சம்பா கோதுமை', required: 1, unit: 'kg', aliases: ['Samba Godhumai'] },
+      { id: 54, en: 'Wheat Flour (Atta)', ta: 'கோதுமை மாவு', required: 2, unit: 'kg', aliases: ['Godhumai Maavu', 'Atta'] },
+      { id: 55, en: 'Desiccated Coconut Powder', ta: 'கொப்பரை பவுடர்', required: 1, unit: 'kg', aliases: ['Kopparai Powder'] },
+      { id: 56, en: 'White Field Beans (Mochai)', ta: 'வெள்ளை மொச்சை', required: 1, unit: 'kg', aliases: ['Vellai Mochai'] },
+      { id: 57, en: 'Honey', ta: 'தேன்', required: 1, unit: 'ltr', aliases: ['Then'] },
+      { id: 58, en: 'Condensed Milk Tin', ta: 'கண்டென்ஸ் மில்க் டின்', required: 1, unit: 'tin', aliases: ['Milkmaid'] },
+      { id: 59, en: 'Poppy Seeds (Kus Kus)', ta: 'கசகசா', required: 1, unit: 'pkt', aliases: ['Kasakasa'] },
+      { id: 60, en: 'Hill Garlic', ta: 'மலைப் பூண்டு', required: 3, unit: 'kg', aliases: ['Malai Poondu', 'Garlic'] },
+      { id: 61, en: 'Sabena Cleaning Powder', ta: 'சபீனா', required: 50, unit: 'pkt', aliases: ['Sabena'] },
+      { id: 62, en: 'Bay Leaf (Brinji Leaf)', ta: 'பிரிஞ்சி இலை', required: 1, unit: 'pkt', aliases: ['Brinji Ilai'] },
+      { id: 63, en: 'Cinnamon Stick (Pattai)', ta: 'சுருட் பட்டை', required: 1, unit: 'pkt', aliases: ['Pattai', 'Cinnamon'] },
+      { id: 64, en: 'Fennel Seeds (Sombu)', ta: 'சோம்பு', required: 1, unit: 'kg', aliases: ['Sombu'] },
+      { id: 65, en: 'Brinji Rice', ta: 'பிரிஞ்சி அரிசி', required: 1, unit: 'kg', aliases: ['Brinji Arisi'] },
+      { id: 66, en: 'Green Peas (Dried)', ta: 'பச்சை பட்டாணி', required: 15, unit: 'kg', aliases: ['Pachai Pattani'] },
+      { id: 67, en: 'Rice Sticks', ta: 'RICE STICKS', required: 1, unit: 'pkt', aliases: ['Rice Sticks'] },
+      { id: 68, en: 'Kapok Buds (Marathi Mokku)', ta: 'மராட்டி மொக்கு', required: 1, unit: 'pkt', aliases: ['Marathi Mokku'] },
+      { id: 69, en: 'Garam Masala Powder', ta: 'கரம் மசாலா பவுடர்', required: 1, unit: 'pkt', aliases: ['Garam Masala'] },
+      { id: 70, en: 'Round Turmeric', ta: 'குண்டு மஞ்சள்', required: 1, unit: 'kg', aliases: ['Kundu Manjal'] },
+      { id: 71, en: 'Channa Masala Powder', ta: 'சன்னா மசாலா பவுடர்', required: 1, unit: 'pkt', aliases: ['Channa Masala'] },
+      { id: 72, en: 'White Chickpeas (Kabuli Chana)', ta: 'வெள்ளை கடலை', required: 35, unit: 'kg', aliases: ['Vellai Kadalai', 'Kabuli Chana'] },
+      { id: 73, en: 'Chilli Powder', ta: 'மிளகாய் தூள்', required: 12, unit: 'kg', aliases: ['Milagai Thool'] },
+      { id: 74, en: 'Peanuts (Groundnut)', ta: 'வேர் கடலை', required: 1, unit: 'kg', aliases: ['Verkadalai', 'Groundnut'] },
+      { id: 75, en: 'Corn Flour Powder', ta: 'காரன் பிளவர் பவுடர்', required: 1, unit: 'kg', aliases: ['Corn Flour'] },
+      { id: 76, en: 'Almonds (Badam)', ta: 'பாதம் பருப்பு', required: 1, unit: 'kg', aliases: ['Badam'] },
+      { id: 77, en: 'Orange Red Food Color', ta: 'ஆரஞ்சு ரெட் பவுடர்', required: 1, unit: 'tin', aliases: ['Orange Red Powder'] },
+      { id: 78, en: 'Green Food Color', ta: 'பச்சகலர் பவுடர்', required: 1, unit: 'tin', aliases: ['Green Color Powder'] },
+      { id: 79, en: 'Rice Flour', ta: 'அரிசி மாவு', required: 1, unit: 'kg', aliases: ['Arisi Maavu'] },
+      { id: 80, en: 'White Lobia (Black-Eyed Peas)', ta: 'வெள்ளை காராமணி', required: 1, unit: 'kg', aliases: ['Vellai Karamani'] },
+      { id: 81, en: 'Appalam (Papad)', ta: 'அப்பளம்', required: 3000, unit: 'nos', aliases: ['Appalam', 'Papad'] },
+      { id: 82, en: 'Manathakkali Vathal', ta: 'மணத்தக்காளி வத்தல்', required: 3, unit: 'kg', aliases: ['Manathakkali Vathal'] },
+      { id: 83, en: 'Mor Milagai (Curd Chilli)', ta: 'மோர் மிளகாய்', required: 1, unit: 'kg', aliases: ['Mor Milagai'] },
+      { id: 84, en: 'Dry Ginger Powder (Sukku)', ta: 'சுக்கு பொடி', required: 0.5, unit: 'kg', aliases: ['Dry Ginger', 'Sukku Podi'] },
+      { id: 85, en: 'Rusk Crumbs / Powder', ta: 'ரஸ்க் தூள்', required: 3, unit: 'kg', aliases: ['Rusk Thool'] },
+      { id: 86, en: 'Tomato Sauce', ta: 'டொமேட்டோ சாஸ்', required: 1, unit: 'btl', aliases: ['Tomato Sauce'] },
+      { id: 87, en: 'Chilli Sauce', ta: 'சில்லி சாஸ்', required: 1, unit: 'btl', aliases: ['Chilli Sauce'] },
+      { id: 88, en: 'Soya Sauce', ta: 'சோயா சாஸ்', required: 1, unit: 'btl', aliases: ['Soya Sauce'] },
+      { id: 89, en: 'Coconut Milk', ta: 'தேங்காய் பால்', required: 20, unit: 'ltr', aliases: ['Thengai Paal'] },
+      { id: 90, en: 'Soup Powder', ta: 'சூப் பவுடர்', required: 1, unit: 'pkt', aliases: ['Soup Powder'] },
+      { id: 91, en: 'Kasuri Methi', ta: 'கஸ்தூரி மேத்தி', required: 1, unit: 'pkt', aliases: ['Kasuri Methi'] },
+      { id: 92, en: 'Coriander Powder', ta: 'தனியா தூள்', required: 5, unit: 'kg', aliases: ['Malli Thool', 'Dhaniya Thool'] },
+      { id: 93, en: 'Ajinomoto', ta: 'அஜினாமோட்டா', required: 1, unit: 'pkt', aliases: ['Ajinomoto'] },
+      { id: 94, en: 'White Pepper Powder', ta: 'வெள்ளைபெப்பர் பவுடர்', required: 1, unit: 'pkt', aliases: ['White Pepper'] },
+      { id: 95, en: 'Black Pepper Powder', ta: 'கருப்பு பெப்பர் பவுடர்', required: 1, unit: 'pkt', aliases: ['Black Pepper Powder'] },
+      { id: 96, en: 'Saffron (Kungumapoo)', ta: 'குங்குமபூ', required: 1, unit: 'box', aliases: ['Kungumapoo'] },
+      { id: 97, en: 'Edible Camphor (Pachai Karpooram)', ta: 'பச்சகற்பூரம்', required: 1, unit: 'pkt', aliases: ['Pachai Karpooram'] },
+      { id: 98, en: 'Noodles', ta: 'நூடுல்ஸ்', required: 1, unit: 'pkt', aliases: ['Noodles'] },
+      { id: 99, en: 'Baking Powder', ta: 'பேக்கிங் பவுடர்', required: 1, unit: 'tin', aliases: ['Baking Powder'] },
+      { id: 100, en: 'Ghee', ta: 'நெய்', required: 30, unit: 'kg', aliases: ['Pure Ghee', 'Cow Ghee', 'Nei'] },
+      { id: 101, en: 'Poppy Seeds / Kasakasa (Extra)', ta: 'கசகசா (கூடுதல்)', required: 3, unit: 'kg', aliases: ['Kasakasa Extra'] },
+      { id: 102, en: 'Pickle', ta: 'ஊறுகாய்', required: 20, unit: 'tin', aliases: ['Oorugai'] },
+      { id: 103, en: 'Sundal Dal / Chana', ta: 'சுண்டல் பருப்பு', required: 65, unit: 'kg', aliases: ['Sundal Paruppu'] },
+
+      // Part 2: 18/12 Afternoon Vegetables, Fruits & Leaves List (Items 104–167)
+      { id: 104, en: 'Ash Gourd (White Pumpkin)', ta: 'பூசணிக்காய்', required: 35, unit: 'nos', aliases: ['Poosanikai', 'White Pumpkin'] },
+      { id: 105, en: 'Small Ash Gourd', ta: 'பூசணிக்காய் சிறியது', required: 1, unit: 'nos', aliases: ['Poosanikai Siriyathu'] },
+      { id: 106, en: 'Yellow Pumpkin', ta: 'பரங்கிக்காய்', required: 12, unit: 'nos', aliases: ['Parangikai', 'Red Pumpkin'] },
+      { id: 107, en: 'Potato', ta: 'உருளைக்கிழங்கு', required: 125, unit: 'kg', aliases: ['Urulaikizhangu'] },
+      { id: 108, en: 'Elephant Yam', ta: 'சேனைக்கிழங்கு', required: 1, unit: 'kg', aliases: ['Senaikizhangu'] },
+      { id: 109, en: 'Raw Banana (Plantain)', ta: 'வாழைக்காய்', required: 1, unit: 'nos', aliases: ['Vazhaikkai'] },
+      { id: 110, en: 'Colocasia (Taro Root)', ta: 'சேப்பங்கிழங்கு', required: 1, unit: 'kg', aliases: ['Seppankizhangu'] },
+      { id: 111, en: 'Brinjal (Red / Purple)', ta: 'கத்தரிக்காய் (சிகப்பு)', required: 25, unit: 'kg', aliases: ['Kathirikai Sigappu', 'Brinjal'] },
+      { id: 112, en: 'Brinjal (White)', ta: 'கத்தரிக்காய் (வெள்ளை)', required: 1, unit: 'kg', aliases: ['Kathirikai Vellai'] },
+      { id: 113, en: 'Ladies Finger (Okra)', ta: 'வெண்டைக்காய்', required: 1, unit: 'kg', aliases: ['Vendaikkai', 'Bhindi'] },
+      { id: 114, en: 'Cucumber', ta: 'வெள்ளரிக்காய்', required: 1, unit: 'kg', aliases: ['Vellarikkai'] },
+      { id: 115, en: 'Drumstick', ta: 'முருங்கைக்காய்', required: 250, unit: 'nos', aliases: ['Murungaikkai'] },
+      { id: 116, en: 'Snake Gourd', ta: 'புடலங்காய்', required: 1, unit: 'kg', aliases: ['Pudalangai'] },
+      { id: 117, en: 'Long Beans (Karamani)', ta: 'காராமணிக்காய்', required: 1, unit: 'kg', aliases: ['Karamani', 'Yardlong Beans'] },
+      { id: 118, en: 'Raw Mango', ta: 'மாங்காய்', required: 1, unit: 'kg', aliases: ['Mangai'] },
+      { id: 119, en: 'Lemon', ta: 'எலுமிச்சம்பழம்', required: 500, unit: 'nos', aliases: ['Elumichampazham', 'Lime'] },
+      { id: 120, en: 'Small Onion (Shallots)', ta: 'சின்ன வெங்காயம்', required: 10, unit: 'kg', aliases: ['Chinna Vengayam', 'Shallots'] },
+      { id: 121, en: 'Big Onion', ta: 'பெரிய வெங்காயம்', required: 125, unit: 'kg', aliases: ['Periya Vengayam', 'Onion'] },
+      { id: 122, en: 'Thamboolam Coconut', ta: 'தாம்பூலபை தேங்காய்', required: 1, unit: 'nos', aliases: ['Thamboolam Thengai'] },
+      { id: 123, en: 'Cooking Coconut', ta: 'சமையல் தேங்காய்', required: 175, unit: 'nos', aliases: ['Samayal Thengai', 'Coconut'] },
+      { id: 124, en: 'Ginger', ta: 'இஞ்சி', required: 15, unit: 'kg', aliases: ['Inji'] },
+      { id: 125, en: 'Green Chilli', ta: 'பச்சைமிளகாய்', required: 16, unit: 'kg', aliases: ['Pachai Milagai'] },
+      { id: 126, en: 'Tomato (120 kg / 8 Crates)', ta: 'தக்காளிப்பழம்', required: 120, unit: 'kg', aliases: ['Thakkali', 'Tomato Crates'] },
+      { id: 127, en: 'Green Peas (Fresh)', ta: 'பச்சைப்பட்டாணி (பச்சை)', required: 1, unit: 'kg', aliases: ['Fresh Green Peas'] },
+      { id: 128, en: 'Chow Chow (Chayote)', ta: 'சௌசௌ', required: 50, unit: 'nos', aliases: ['Chow Chow'] },
+      { id: 129, en: 'Cabbage', ta: 'முட்டைகோஸ்', required: 1, unit: 'kg', aliases: ['Muttaikose'] },
+      { id: 130, en: 'Cauliflower', ta: 'காளிபிளவர்', required: 60, unit: 'nos', aliases: ['Cauliflower'] },
+      { id: 131, en: 'Capsicum', ta: 'கொடைமிளகாய்', required: 20, unit: 'kg', aliases: ['Kudaimilagai', 'Bell Pepper'] },
+      { id: 132, en: 'Beetroot', ta: 'பீட்ரூட்', required: 1, unit: 'kg', aliases: ['Beetroot'] },
+      { id: 133, en: 'Carrot', ta: 'கேரட்', required: 35, unit: 'kg', aliases: ['Carrot'] },
+      { id: 134, en: 'Baby Corn', ta: 'பேபி கார்ன்', required: 1, unit: 'kg', aliases: ['Baby Corn'] },
+      { id: 135, en: 'Baby Potato', ta: 'சின்ன உருளைக்கிழங்கு', required: 1, unit: 'kg', aliases: ['Chinna Urulaikizhangu'] },
+      { id: 136, en: 'Bitter Gourd', ta: 'பாகற்காய்', required: 1, unit: 'kg', aliases: ['Pavakkai'] },
+      { id: 137, en: 'Broad Beans (Avarakkai)', ta: 'அவரைக்காய்', required: 1, unit: 'kg', aliases: ['Avarakkai'] },
+      { id: 138, en: 'Amaranth Leaves (Mulaikeerai)', ta: 'முளைக்கீரை', required: 1, unit: 'bunch', aliases: ['Mulaikeerai'] },
+      { id: 139, en: 'French Beans', ta: 'பீன்ஸ்', required: 30, unit: 'kg', aliases: ['Beans'] },
+      { id: 140, en: 'Radish', ta: 'முள்ளங்கி', required: 1, unit: 'kg', aliases: ['Mullangi'] },
+      { id: 141, en: 'Ivy Gourd (Kovakkai)', ta: 'கோவக்காய்', required: 1, unit: 'kg', aliases: ['Kovakkai'] },
+      { id: 142, en: 'Knol Khol (Kohlrabi)', ta: 'நூல்கோல்', required: 25, unit: 'kg', aliases: ['Noolkol'] },
+      { id: 143, en: 'Turnip', ta: 'டர்னிப்ஸ்', required: 1, unit: 'kg', aliases: ['Turnips'] },
+      { id: 144, en: 'Double Beans', ta: 'டபிள்பீன்ஸ்', required: 1, unit: 'kg', aliases: ['Double Beans'] },
+      { id: 145, en: 'Gongura Leaves', ta: 'கோங்குரா', required: 1, unit: 'bunch', aliases: ['Gongura', 'Pulichakeerai'] },
+      { id: 146, en: 'Mint Leaves (Pudina)', ta: 'புதினா', required: 30, unit: 'bunch', aliases: ['Pudina'] },
+      { id: 147, en: 'Curry Leaves & Coriander', ta: 'கருவேப்பிலை கொத்தமல்லி', required: 1, unit: 'bundle', aliases: ['Karuveppilai Kothamalli', 'Coriander Leaves'] },
+      { id: 148, en: 'Sweet Lime (Mosambi)', ta: 'சாத்துக்குடி', required: 1, unit: 'kg', aliases: ['Sathukudi'] },
+      { id: 149, en: 'Pineapple', ta: 'பைனாப்பிள்', required: 25, unit: 'nos', aliases: ['Pineapple'] },
+      { id: 150, en: 'Banana (Ripe)', ta: 'வாழைப்பழம்', required: 1000, unit: 'nos', aliases: ['Vazhaipazham'] },
+      { id: 151, en: 'Malai Pazham (Hill Banana)', ta: 'மலப்பழம்', required: 1, unit: 'nos', aliases: ['Malapazham'] },
+      { id: 152, en: 'Black Grapes', ta: 'கருப்பு திராட்சை', required: 1, unit: 'kg', aliases: ['Karuppu Thiratchai'] },
+      { id: 153, en: 'Green Grapes', ta: 'பச்சை திராட்சை', required: 1, unit: 'kg', aliases: ['Pachai Thiratchai'] },
+      { id: 154, en: 'Pomegranate', ta: 'மாதுளம்பழம்', required: 1, unit: 'kg', aliases: ['Mathulampazham'] },
+      { id: 155, en: 'Apple', ta: 'ஆப்பிள்', required: 1, unit: 'kg', aliases: ['Apple'] },
+      { id: 156, en: 'Papaya', ta: 'பப்பாளி', required: 1, unit: 'nos', aliases: ['Pappali'] },
+      { id: 157, en: 'Sapota (Chikoo)', ta: 'சப்போட்டா', required: 1, unit: 'kg', aliases: ['Sappotta'] },
+      { id: 158, en: 'Mango (Ripe)', ta: 'மாம்பழம்', required: 1, unit: 'kg', aliases: ['Mampazham'] },
+      { id: 159, en: 'Gooseberry (Amla)', ta: 'நெல்லிக்காய்', required: 1, unit: 'kg', aliases: ['Nellikkai'] },
+      { id: 160, en: 'Red Banana', ta: 'செவ்வாழை', required: 1, unit: 'nos', aliases: ['Sevvazhai'] },
+      { id: 161, en: 'Kamala Orange', ta: 'கமலா ஆரஞ்சு', required: 1, unit: 'kg', aliases: ['Kamala Orange'] },
+      { id: 162, en: 'Betel Leaves', ta: 'வெற்றிலை', required: 500, unit: 'nos', aliases: ['Vetrilai'] },
+      { id: 163, en: 'Banana Leaf Tip (Nuni Ilai)', ta: 'வாழை இலை நுனி', required: 2200, unit: 'nos', aliases: ['Vazhai Ilai Nuni'] },
+      { id: 164, en: 'Round Leaf', ta: 'ரவுண்டு இலை', required: 1, unit: 'nos', aliases: ['Round Ilai'] },
+      { id: 165, en: 'Tiffin Sheet (Edu)', ta: 'டிபன் ஏடு', required: 1200, unit: 'nos', aliases: ['Tiffin Edu'] },
+      { id: 166, en: 'Meals Double Sheet', ta: 'சாப்பாட்டு டபுள் ஏடு', required: 1, unit: 'nos', aliases: ['Saapattu Double Edu'] },
+      { id: 167, en: 'Plate Fruits (Thattupazhangal)', ta: 'தட்டுப்பழங்கள்', required: 1, unit: 'set', aliases: ['Thattupazhangal'] },
+
+      // Part 3: Additional Pooja & Temple Service Essentials (Items 168–180)
+      { id: 168, en: 'Sandalwood Paste', ta: 'சந்தனம்', required: 5, unit: 'kg', aliases: ['Chandanam'] },
+      { id: 169, en: 'Kumkum', ta: 'குங்குமம்', required: 5, unit: 'kg', aliases: ['Kungumam'] },
+      { id: 170, en: 'Vibhuti', ta: 'விபூதி', required: 10, unit: 'kg', aliases: ['Sacred Ash'] },
+      { id: 171, en: 'Agarbathi', ta: 'ஊதுபத்தி', required: 20, unit: 'box', aliases: ['Incense Sticks'] },
+      { id: 172, en: 'Betel Nut', ta: 'பாக்கு', required: 5, unit: 'kg', aliases: ['Pakku'] },
+      { id: 173, en: 'Sambar Powder', ta: 'சாம்பார் பொடி', required: 20, unit: 'kg', aliases: ['Sambar Podi'] },
+      { id: 174, en: 'Rasam Powder', ta: 'ரசப்பொடி', required: 10, unit: 'kg', aliases: ['Rasam Podi'] },
+      { id: 175, en: 'Puffed Rice', ta: 'பொரி', required: 25, unit: 'kg', aliases: ['Pori'] },
+      { id: 176, en: 'Milk', ta: 'பால்', required: 200, unit: 'ltr', aliases: ['Paal'] },
+      { id: 177, en: 'Curd', ta: 'தயிர்', required: 100, unit: 'ltr', aliases: ['Thayir'] },
+      { id: 178, en: 'Flowers / Garland', ta: 'பூ / மாலை', required: 50, unit: 'set', aliases: ['Poo', 'Malai', 'Garland'] },
+      { id: 179, en: 'Paper Cups', ta: 'பேப்பர் கப்', required: 3000, unit: 'nos', aliases: ['Tea Cups', 'Water Cups'] },
+      { id: 180, en: 'Water Cans (20L) & Cotton Wicks', ta: 'குடிநீர் கேன் / பஞ்சு திரி', required: 100, unit: 'nos', aliases: ['Drinking Water', 'Cotton Wicks', 'Thiri'] }
     ];
 
     const INITIAL_RECEIPTS = [
       { serialNo: 1, receiptNo: '', date: '2026-11-15', donorName: 'Vipin', careOf: 'Guru', address: '', reference: '', phoneNo: '9884127481', mode: 'Cash', amount: 0, materials: [] },
       { serialNo: 2, receiptNo: '', date: '2026-11-15', donorName: 'Hari', careOf: '', address: '', reference: '', phoneNo: '7760555443', mode: 'Cash', amount: 0, materials: [] },
       { serialNo: 3, receiptNo: '', date: '2026-11-15', donorName: 'Guru', careOf: '', address: '', reference: '', phoneNo: '', mode: 'Cash', amount: 0, materials: [] },
-      { serialNo: 4, receiptNo: '', date: '2026-11-15', donorName: 'Ranga', careOf: '', address: '', reference: '', phoneNo: '', mode: 'Annadhanam', amount: 0, materials: [{ itemId: 2, name: 'Rava', qty: 1, unit: 'kg' }] },
-      { serialNo: 5, receiptNo: '250', date: '2026-11-16', donorName: 'Dhall', careOf: '', address: '', reference: '', phoneNo: '7600000000', mode: 'Annadhanam', amount: 0, materials: [{ itemId: 1, name: 'Rice', qty: 10, unit: 'kg' }, { itemId: 2, name: 'Rava', qty: 5, unit: 'kg' }] },
-      { serialNo: 6, receiptNo: '999', date: '2026-11-16', donorName: 'Guru', careOf: '', address: '', reference: '', phoneNo: '9909090090', mode: 'Annadhanam', amount: 0, materials: [{ itemId: 13, name: 'Cashew nuts', qty: 11, unit: 'kg' }] }
+      { serialNo: 4, receiptNo: '', date: '2026-11-15', donorName: 'Ranga', careOf: '', address: '', reference: '', phoneNo: '', mode: 'Annadhanam', amount: 0, materials: [{ itemId: 48, name: 'Bombay Rava (Sooji)', qty: 1, unit: 'kg' }] },
+      { serialNo: 5, receiptNo: '250', date: '2026-11-16', donorName: 'Dhall', careOf: '', address: '', reference: '', phoneNo: '7600000000', mode: 'Annadhanam', amount: 0, materials: [{ itemId: 4, name: 'Raw Rice (Pacharisi)', qty: 10, unit: 'kg' }, { itemId: 48, name: 'Bombay Rava (Sooji)', qty: 5, unit: 'kg' }] },
+      { serialNo: 6, receiptNo: '999', date: '2026-11-16', donorName: 'Guru', careOf: '', address: '', reference: '', phoneNo: '9909090090', mode: 'Annadhanam', amount: 0, materials: [{ itemId: 11, name: 'Cashew Nuts', qty: 11, unit: 'kg' }] }
     ];
 
     // =========================================================================
@@ -1966,20 +2092,20 @@
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono text-xs font-bold text-slate-400 tabular-nums">#${r.serialNo}</span>
-                <span class="font-display font-bold text-sm sm:text-base text-slatex-900 truncate">${escapeHTML(r.donorName)}</span>
+                <span class="font-display font-bold text-sm sm:text-base text-slatex-900 break-words">${escapeHTML(r.donorName)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getModeBadgeClasses(r.mode)}">${escapeHTML(r.mode)}</span>
               </div>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-slate-500 break-words">
                 ${toDisplayDate(r.date)}
                 ${r.receiptNo ? ` &middot; Receipt #${escapeHTML(r.receiptNo)}` : ''}
                 ${r.careOf ? ` &middot; C/o ${escapeHTML(r.careOf)}` : ''}
                 ${r.address ? ` &middot; ${escapeHTML(r.address)}` : ''}
                 ${r.reference ? ` &middot; Ref: ${escapeHTML(r.reference)}` : ''}
               </p>
-              ${matStr ? `<div class="pt-0.5"><span class="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-xs font-medium">${escapeHTML(matStr)}</span></div>` : ''}
+              ${matStr ? `<div class="pt-0.5"><span class="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-xs font-medium break-words">${escapeHTML(matStr)}</span></div>` : ''}
             </div>
 
-            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+            <div class="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
               <div class="text-left sm:text-right">
                 <div class="font-display font-bold text-base sm:text-lg ${Number(r.amount) > 0 ? 'text-slatex-900' : 'text-amber-700'} tabular-nums">
                   ${Number(r.amount) > 0 ? formatINR(r.amount) : 'In-Kind'}
@@ -1989,15 +2115,15 @@
 
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="shareReceiptWhatsApp(${r.serialNo})"
-                  class="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer">
+                  class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer">
                   WhatsApp
                 </button>
                 <button type="button" onclick="editReceiptRow(${r.serialNo})"
-                  class="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer inline-flex items-center gap-1">
+                  class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer inline-flex items-center gap-1">
                   <span>&#9998;</span><span>Edit</span>
                 </button>
                 <button type="button" onclick="promptDeleteReceipt(${r.serialNo})"
-                  class="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer inline-flex items-center gap-1">
+                  class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer inline-flex items-center gap-1">
                   <span>&#128465;</span><span>Delete</span>
                 </button>
               </div>
@@ -2912,7 +3038,8 @@
       const reqProgress = computeRequirementProgress();
       const fulfilledCount = reqProgress.filter(i => i.status === 'FULFILLED').length;
       const partialCount = reqProgress.filter(i => i.status === 'PARTIAL').length;
-      const reqPct = Math.round(((fulfilledCount + partialCount * 0.5) / REQUIREMENTS_CATALOG.length) * 100);
+      const totalItemsCount = REQUIREMENTS_CATALOG.length;
+      const reqPct = Math.round(((fulfilledCount + partialCount * 0.5) / totalItemsCount) * 100);
 
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setTxt('kpi-total-amount', formatINR(totalAmount));
@@ -2927,7 +3054,7 @@
       setTxt('kpi-digital-sub', `Online: ${formatINR(onlineAmount)} · Chq: ${formatINR(chequeAmount)}`);
       setTxt('kpi-digital-pct', `${digitalPct}%`);
 
-      setTxt('kpi-materials-status', `${fulfilledCount + partialCount} / 53`);
+      setTxt('kpi-materials-status', `${fulfilledCount + partialCount} / ${totalItemsCount}`);
       setTxt('kpi-materials-sub', `${materialRows.length} material rows (${fulfilledCount} full)`);
       setTxt('kpi-req-pct', `${reqPct}%`);
     }
@@ -3093,15 +3220,16 @@
       `;
 
       const reqProgress = computeRequirementProgress();
+      const totalItemsCount = REQUIREMENTS_CATALOG.length;
       const fullCount = reqProgress.filter(i => i.status === 'FULFILLED').length;
       const partCount = reqProgress.filter(i => i.status === 'PARTIAL').length;
       const pendCount = reqProgress.filter(i => i.status === 'PENDING').length;
 
       document.getElementById('dash-req-overview-badge').textContent = `${fullCount} Full · ${partCount} Active`;
       document.getElementById('dash-req-bar').innerHTML = `
-        <div style="width:${(fullCount / 53) * 100}%" class="bg-emerald-500 rounded-l-full transition-all" title="Fulfilled: ${fullCount}"></div>
-        <div style="width:${(partCount / 53) * 100}%" class="bg-amber-400 transition-all" title="In Progress: ${partCount}"></div>
-        <div style="width:${(pendCount / 53) * 100}%" class="bg-slate-200 rounded-r-full transition-all" title="Pending: ${pendCount}"></div>
+        <div style="width:${(fullCount / totalItemsCount) * 100}%" class="bg-emerald-500 rounded-l-full transition-all" title="Fulfilled: ${fullCount}"></div>
+        <div style="width:${(partCount / totalItemsCount) * 100}%" class="bg-amber-400 transition-all" title="In Progress: ${partCount}"></div>
+        <div style="width:${(pendCount / totalItemsCount) * 100}%" class="bg-slate-200 rounded-r-full transition-all" title="Pending: ${pendCount}"></div>
       `;
       document.getElementById('dash-req-legend').innerHTML = `
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Fulfilled: <strong>${fullCount}</strong></span>
@@ -3513,12 +3641,12 @@
         ['SRI AYYAPPA SWAMI SEVA SANGAM — RECEIPTS 2026 DASHBOARD', '', '', '', '', '', ''],
         ['', '', '', '', '', '', ''],
         ['EXECUTIVE KPI SUMMARY', 'Formula Value', 'Notes', '', 'PAYMENT MODE SUMMARY', 'Receipts', 'Amount (₹)'],
-        ['Total Cash Collection', '=SUM(Receipts!I2:I)', 'Running total from Receipts!I', '', 'Cash', '=COUNTIF(Receipts!H2:H, "Cash")', '=SUMIF(Receipts!H2:H, "Cash", Receipts!I2:I)'],
-        ['Total Receipts Logged', '=COUNTA(Receipts!D2:D)', 'Count of donor entries', '', 'Online', '=COUNTIF(Receipts!H2:H, "Online")', '=SUMIF(Receipts!H2:H, "Online", Receipts!I2:I)'],
-        ['Cash In Hand', '=SUMIF(Receipts!H2:H, "Cash", Receipts!I2:I)', 'Physical cash collected', '', 'Cheque', '=COUNTIF(Receipts!H2:H, "Cheque")', '=SUMIF(Receipts!H2:H, "Cheque", Receipts!I2:I)'],
-        ['Online + Cheque', '=SUMIF(Receipts!H2:H, "Online", Receipts!I2:I)+SUMIF(Receipts!H2:H, "Cheque", Receipts!I2:I)', 'Bank & UPI receipts', '', 'Annadhanam', '=COUNTIF(Receipts!H2:H, "Annadhanam")', '=SUMIF(Receipts!H2:H, "Annadhanam", Receipts!I2:I)'],
-        ['In-Kind Material Entries', '=COUNTA(Receipts!J2:J)', 'Rows with materials in Col J', '', 'Pooja Items', '=COUNTIF(Receipts!H2:H, "Pooja Items")', '=SUMIF(Receipts!H2:H, "Pooja Items", Receipts!I2:I)'],
-        ['Average Monetary Gift', '=IFERROR(AVERAGEIF(Receipts!I2:I, ">0"), 0)', 'Average per cash/online receipt', '', 'GRAND TOTAL', '=SUM(F4:F8)', '=SUM(G4:G8)'],
+        ['Total Cash Collection', '=SUM(Receipts!J2:J)', 'Running total from Receipts!J', '', 'Cash', '=COUNTIF(Receipts!I2:I, "Cash")', '=SUMIF(Receipts!I2:I, "Cash", Receipts!J2:J)'],
+        ['Total Receipts Logged', '=COUNTA(Receipts!D2:D)', 'Count of donor entries', '', 'Online', '=COUNTIF(Receipts!I2:I, "Online")', '=SUMIF(Receipts!I2:I, "Online", Receipts!J2:J)'],
+        ['Cash In Hand', '=SUMIF(Receipts!I2:I, "Cash", Receipts!J2:J)', 'Physical cash collected', '', 'Cheque', '=COUNTIF(Receipts!I2:I, "Cheque")', '=SUMIF(Receipts!I2:I, "Cheque", Receipts!J2:J)'],
+        ['Online + Cheque', '=SUMIF(Receipts!I2:I, "Online", Receipts!J2:J)+SUMIF(Receipts!I2:I, "Cheque", Receipts!J2:J)', 'Bank & UPI receipts', '', 'Annadhanam', '=COUNTIF(Receipts!I2:I, "Annadhanam")', '=SUMIF(Receipts!I2:I, "Annadhanam", Receipts!J2:J)'],
+        ['In-Kind Material Entries', '=COUNTA(Receipts!K2:K)', 'Rows with materials in Col K', '', 'Pooja Items', '=COUNTIF(Receipts!I2:I, "Pooja Items")', '=SUMIF(Receipts!I2:I, "Pooja Items", Receipts!J2:J)'],
+        ['Average Monetary Gift', '=IFERROR(AVERAGEIF(Receipts!J2:J, ">0"), 0)', 'Average per cash/online receipt', '', 'GRAND TOTAL', '=SUM(F4:F8)', '=SUM(G4:G8)'],
         ['', '', '', '', '', '', ''],
         ['CAREOFF WISE PERFORMANCE MATRIX', 'Cash (₹)', 'Online (₹)', 'Cheque (₹)', 'In-Kind Rows', 'Total Receipts', 'Careoff Total (₹)']
       ];
@@ -3527,12 +3655,12 @@
         const rowNum = 12 + index;
         lines.push([
           careoff,
-          `=SUMIFS(Receipts!$I$2:$I, Receipts!$E$2:$E, A${rowNum}, Receipts!$H$2:$H, "Cash")`,
-          `=SUMIFS(Receipts!$I$2:$I, Receipts!$E$2:$E, A${rowNum}, Receipts!$H$2:$H, "Online")`,
-          `=SUMIFS(Receipts!$I$2:$I, Receipts!$E$2:$E, A${rowNum}, Receipts!$H$2:$H, "Cheque")`,
-          `=COUNTIFS(Receipts!$E$2:$E, A${rowNum}, Receipts!$J$2:$J, "<>")`,
+          `=SUMIFS(Receipts!$J$2:$J, Receipts!$E$2:$E, A${rowNum}, Receipts!$I$2:$I, "Cash")`,
+          `=SUMIFS(Receipts!$J$2:$J, Receipts!$E$2:$E, A${rowNum}, Receipts!$I$2:$I, "Online")`,
+          `=SUMIFS(Receipts!$J$2:$J, Receipts!$E$2:$E, A${rowNum}, Receipts!$I$2:$I, "Cheque")`,
+          `=COUNTIFS(Receipts!$E$2:$E, A${rowNum}, Receipts!$K$2:$K, "<>")`,
           `=COUNTIF(Receipts!$E$2:$E, A${rowNum})`,
-          `=SUMIF(Receipts!$E$2:$E, A${rowNum}, Receipts!$I$2:$I)`
+          `=SUMIF(Receipts!$E$2:$E, A${rowNum}, Receipts!$J$2:$J)`
         ]);
       });
 
@@ -3558,9 +3686,9 @@
           b.start,
           b.end,
           `=COUNTIFS(Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum})`,
-          `=SUMIFS(Receipts!$I$2:$I, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum}, Receipts!$H$2:$H, "Cash")`,
-          `=SUMIFS(Receipts!$I$2:$I, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum}, Receipts!$H$2:$H, "Online")+SUMIFS(Receipts!$I$2:$I, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum}, Receipts!$H$2:$H, "Cheque")`,
-          `=SUMIFS(Receipts!$I$2:$I, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum})`
+          `=SUMIFS(Receipts!$J$2:$J, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum}, Receipts!$I$2:$I, "Cash")`,
+          `=SUMIFS(Receipts!$J$2:$J, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum}, Receipts!$I$2:$I, "Online")+SUMIFS(Receipts!$J$2:$J, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum}, Receipts!$I$2:$I, "Cheque")`,
+          `=SUMIFS(Receipts!$J$2:$J, Receipts!$B$2:$B, ">="&B${rNum}, Receipts!$B$2:$B, "<="&C${rNum})`
         ]);
       });
 
