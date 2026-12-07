@@ -3871,23 +3871,19 @@
 
       kpiCards.forEach((card, idx) => {
         const cx = marginX + idx * (cardWidth + cardGap);
-        // Card Background & Border
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(203, 213, 225);
         doc.setLineWidth(0.75);
         doc.roundedRect(cx, cardsY, cardWidth, cardHeight, 5, 5, 'FD');
 
-        // Top Color Accent Bar
         doc.setFillColor(...card.accent);
         doc.rect(cx, cardsY, cardWidth, 3, 'F');
 
-        // Card Title
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(6.8);
         doc.setTextColor(100, 116, 139);
         doc.text(card.title, cx + 8, cardsY + 14);
 
-        // Pill Badge (Top Right)
         doc.setFontSize(6.5);
         const badgeW = doc.getTextWidth(card.badge) + 8;
         doc.setFillColor(...card.badgeBg);
@@ -3895,17 +3891,14 @@
         doc.setTextColor(...card.badgeText);
         doc.text(card.badge, cx + cardWidth - badgeW - 2, cardsY + 14);
 
-        // Main KPI Metric Value
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
         doc.setTextColor(...card.valueColor);
         doc.text(card.value, cx + 8, cardsY + 32);
 
-        // Divider Line
         doc.setDrawColor(241, 245, 249);
         doc.line(cx + 8, cardsY + 39, cx + cardWidth - 8, cardsY + 39);
 
-        // Card Sub-metrics
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(6.8);
         doc.setTextColor(71, 85, 105);
@@ -4207,17 +4200,16 @@
       }
 
       // =========================================================================
-      // SECTION 7: MATERIAL REQUIREMENTS CATALOG STATUS
+      // SECTION 7: MATERIAL REQUIREMENTS CATALOG STATUS (ALL 180 ITEMS)
       // =========================================================================
-      const activeOrPriorityMaterials = reqProgress.filter(i => i.received > 0 || i.required > 1);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
-      doc.text('7. Material Requirements Fulfillment Status', marginX, doc.lastAutoTable.finalY + 20);
+      doc.text(`7. Material Requirements Fulfillment Status (All ${totalCatalogCount} Items)`, marginX, doc.lastAutoTable.finalY + 20);
 
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 26,
         head: [['#', 'Item Name', 'Required', 'Received', 'Pending', 'Status']],
-        body: activeOrPriorityMaterials.map(m => [
+        body: reqProgress.map(m => [
           String(m.id),
           m.en,
           `${m.required} ${m.unit}`,
