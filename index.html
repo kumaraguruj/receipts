@@ -617,7 +617,7 @@
 
           <button type="button" onclick="downloadDashboardPDFReport()"
             class="w-full sm:w-auto min-h-[40px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5"
-            title="Download a formatted multi-table PDF report of the current Executive Dashboard view">
+            title="Download a formatted multi-table PDF report with KPI cards and all dashboard data">
             <span>&#8681; Download Report (PDF)</span>
           </button>
 
@@ -3750,16 +3750,29 @@
       const selectedCareoff = document.getElementById('dash-filter-careoff')?.value || 'ALL';
       const selectedBook = document.getElementById('dash-filter-book')?.value || 'ALL';
       const selectedDate = document.getElementById('dash-filter-date')?.value || 'ALL';
+      const showAllCareoffs = document.getElementById('dash-show-all-careoffs')?.checked ?? false;
+      const showEmptyBooks = document.getElementById('dash-show-empty-books')?.checked ?? true;
 
       const totalAmount = filteredReceipts.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-      const cashAmt = filteredReceipts.filter(r => r.mode === 'Cash').reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const monetaryRows = filteredReceipts.filter(r => (Number(r.amount) || 0) > 0);
+      const avgGift = monetaryRows.length > 0 ? Math.round(totalAmount / monetaryRows.length) : 0;
+
+      const cashRows = filteredReceipts.filter(r => r.mode === 'Cash');
+      const cashAmt = cashRows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
       const onlineAmt = filteredReceipts.filter(r => r.mode === 'Online').reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
       const chequeAmt = filteredReceipts.filter(r => r.mode === 'Cheque').reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-      const matRowsCount = filteredReceipts.filter(r => Array.isArray(r.materials) && r.materials.length > 0).length;
+      const digitalAmt = onlineAmt + chequeAmt;
 
+      const cashPct = totalAmount > 0 ? Math.round((cashAmt / totalAmount) * 100) : 0;
+      const digitalPct = totalAmount > 0 ? Math.round((digitalAmt / totalAmount) * 100) : 0;
+
+      const matReceipts = filteredReceipts.filter(r => Array.isArray(r.materials) && r.materials.length > 0);
       const reqProgress = computeRequirementProgress();
       const fullReqCount = reqProgress.filter(i => i.status === 'FULFILLED').length;
       const partReqCount = reqProgress.filter(i => i.status === 'PARTIAL').length;
+      const pendReqCount = reqProgress.filter(i => i.status === 'PENDING').length;
+      const totalCatalogCount = REQUIREMENTS_CATALOG.length;
+      const reqPct = Math.round(((fullReqCount + partReqCount * 0.5) / totalCatalogCount) * 100);
 
       if (!window.jspdf || !window.jspdf.jsPDF) {
         window.print();
@@ -3769,51 +3782,177 @@
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
+      const marginX = 36;
+      const contentWidth = pageWidth - marginX * 2;
       const generatedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 
-      // Header Banner
+      // Top Header Banner
       doc.setFillColor(15, 35, 66);
-      doc.rect(0, 0, pageWidth, 68, 'F');
+      doc.rect(0, 0, pageWidth, 66, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(15);
-      doc.text('SRI AYYAPPA SWAMI SEVA SANGAM', 40, 28);
+      doc.setFontSize(14.5);
+      doc.text('SRI AYYAPPA SWAMI SEVA SANGAM', marginX, 27);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text('Receipts 2026 — Executive Dashboard & Financial Summary Report', 40, 44);
-      doc.setFontSize(8.5);
+      doc.setFontSize(9.5);
+      doc.text('Receipts 2026 — Complete Executive Dashboard Report', marginX, 43);
+      doc.setFontSize(8);
       doc.setTextColor(203, 213, 225);
-      doc.text(`Generated: ${generatedAt}`, 40, 58);
+      doc.text(`Generated: ${generatedAt}`, marginX, 56);
 
+      // Active Filter Scope Bar
       const filterNotes = [];
       if (selectedCareoff !== 'ALL') filterNotes.push(`Careoff: ${selectedCareoff}`);
       if (selectedBook !== 'ALL') filterNotes.push(`Book: ${selectedBook}`);
       if (selectedDate !== 'ALL') filterNotes.push(`Date: ${toDisplayDate(selectedDate)}`);
-      const scopeLabel = filterNotes.length > 0 ? `Filtered Scope (${filterNotes.join(' | ')})` : 'Scope: Complete 2026 Workbook';
+      const scopeLabel = filterNotes.length > 0
+        ? `Filtered Dashboard Scope (${filterNotes.join('  |  ')})`
+        : 'Dashboard Scope: Complete 2026 Workbook (All Careoffs, Books & Dates)';
 
       doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10.5);
-      doc.text(scopeLabel, 40, 88);
+      doc.setFontSize(9.5);
+      doc.text(scopeLabel, marginX, 84);
 
-      // Section 1: Executive KPI Summary Table
-      doc.autoTable({
-        startY: 96,
-        head: [['Metric', 'Value', 'Details']],
-        body: [
-          ['Total Collection', formatPdfCurrency(totalAmount), `${filteredReceipts.length} total receipts logged`],
-          ['Cash In Hand', formatPdfCurrency(cashAmt), `${filteredReceipts.filter(r => r.mode === 'Cash').length} cash receipts (${totalAmount > 0 ? Math.round((cashAmt / totalAmount) * 100) : 0}%)`],
-          ['Online + Cheque', formatPdfCurrency(onlineAmt + chequeAmt), `Online: ${formatPdfCurrency(onlineAmt)} | Cheque: ${formatPdfCurrency(chequeAmt)}`],
-          ['In-Kind Material Entries', `${matRowsCount} entries`, `${fullReqCount} fulfilled, ${partReqCount} active out of ${REQUIREMENTS_CATALOG.length} catalog items`]
-        ],
-        theme: 'grid',
-        headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 9 },
-        bodyStyles: { fontSize: 9, textColor: [15, 23, 42] },
-        columnStyles: { 0: { fontStyle: 'bold', cellWidth: 150 }, 1: { fontStyle: 'bold', cellWidth: 120 } },
-        margin: { left: 40, right: 40 }
+      // =========================================================================
+      // EXECUTIVE KPI CARDS GRID (4 VISUAL CARDS)
+      // =========================================================================
+      const cardGap = 10;
+      const cardWidth = (contentWidth - cardGap * 3) / 4;
+      const cardHeight = 68;
+      const cardsY = 93;
+
+      const kpiCards = [
+        {
+          title: 'TOTAL COLLECTION',
+          badge: 'Running Bal',
+          value: formatPdfCurrency(totalAmount),
+          sub1: `${filteredReceipts.length} receipts logged`,
+          sub2: `Avg gift: ${formatPdfCurrency(avgGift)}`,
+          accent: [27, 54, 93],
+          valueColor: [15, 23, 42],
+          badgeBg: [236, 253, 245],
+          badgeText: [4, 120, 87]
+        },
+        {
+          title: 'CASH IN HAND',
+          badge: `${cashPct}%`,
+          value: formatPdfCurrency(cashAmt),
+          sub1: `${cashRows.length} cash receipts`,
+          sub2: 'Physical Treasury',
+          accent: [16, 185, 129],
+          valueColor: [4, 120, 87],
+          badgeBg: [236, 253, 245],
+          badgeText: [4, 120, 87]
+        },
+        {
+          title: 'ONLINE + CHEQUE',
+          badge: `${digitalPct}%`,
+          value: formatPdfCurrency(digitalAmt),
+          sub1: `Online: ${formatPdfCurrency(onlineAmt)}`,
+          sub2: `Cheque: ${formatPdfCurrency(chequeAmt)}`,
+          accent: [37, 99, 235],
+          valueColor: [29, 78, 216],
+          badgeBg: [239, 246, 255],
+          badgeText: [29, 78, 216]
+        },
+        {
+          title: 'IN-KIND ITEMS',
+          badge: `${reqPct}%`,
+          value: `${fullReqCount + partReqCount} / ${totalCatalogCount}`,
+          sub1: `${matReceipts.length} material entries`,
+          sub2: `${fullReqCount} full, ${partReqCount} active`,
+          accent: [217, 119, 6],
+          valueColor: [180, 83, 9],
+          badgeBg: [255, 251, 235],
+          badgeText: [180, 83, 9]
+        }
+      ];
+
+      kpiCards.forEach((card, idx) => {
+        const cx = marginX + idx * (cardWidth + cardGap);
+        // Card Background & Border
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.75);
+        doc.roundedRect(cx, cardsY, cardWidth, cardHeight, 5, 5, 'FD');
+
+        // Top Color Accent Bar
+        doc.setFillColor(...card.accent);
+        doc.rect(cx, cardsY, cardWidth, 3, 'F');
+
+        // Card Title
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(card.title, cx + 8, cardsY + 14);
+
+        // Pill Badge (Top Right)
+        doc.setFontSize(6.5);
+        const badgeW = doc.getTextWidth(card.badge) + 8;
+        doc.setFillColor(...card.badgeBg);
+        doc.roundedRect(cx + cardWidth - badgeW - 6, cardsY + 6.5, badgeW, 11, 3, 3, 'F');
+        doc.setTextColor(...card.badgeText);
+        doc.text(card.badge, cx + cardWidth - badgeW - 2, cardsY + 14);
+
+        // Main KPI Metric Value
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(...card.valueColor);
+        doc.text(card.value, cx + 8, cardsY + 32);
+
+        // Divider Line
+        doc.setDrawColor(241, 245, 249);
+        doc.line(cx + 8, cardsY + 39, cx + cardWidth - 8, cardsY + 39);
+
+        // Card Sub-metrics
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.8);
+        doc.setTextColor(71, 85, 105);
+        doc.text(card.sub1, cx + 8, cardsY + 49);
+        doc.text(card.sub2, cx + 8, cardsY + 59);
       });
 
-      // Section 2: Collections by Mode
+      // Distribution Summary Strip (Channel Split & Inventory Fulfillment Cards)
+      const stripY = cardsY + cardHeight + 10;
+      const halfW = (contentWidth - cardGap) / 2;
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(marginX, stripY, halfW, 34, 4, 4, 'FD');
+      doc.roundedRect(marginX + halfW + cardGap, stripY, halfW, 34, 4, 4, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text('COLLECTION CHANNEL SPLIT', marginX + 8, stripY + 12);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(
+        `Cash: ${formatPdfCurrency(cashAmt)} (${cashPct}%)   |   Online: ${formatPdfCurrency(onlineAmt)}   |   Cheque: ${formatPdfCurrency(chequeAmt)}`,
+        marginX + 8,
+        stripY + 25
+      );
+
+      const rightStripX = marginX + halfW + cardGap;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`INVENTORY FULFILLMENT (${totalCatalogCount} ITEMS)`, rightStripX + 8, stripY + 12);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(
+        `Fulfilled: ${fullReqCount}   |   In Progress: ${partReqCount}   |   Pending: ${pendReqCount}`,
+        rightStripX + 8,
+        stripY + 25
+      );
+
+      let cursorY = stripY + 48;
+
+      // =========================================================================
+      // SECTION 1: COLLECTIONS BY MODE
+      // =========================================================================
       const modes = ['Cash', 'Online', 'Cheque', 'Annadhanam', 'Pooja Items'];
       const modeRows = modes.map(m => {
         const list = filteredReceipts.filter(r => r.mode === m);
@@ -3824,16 +3963,17 @@
       modeRows.push(['GRAND TOTAL', String(filteredReceipts.length), formatPdfCurrency(totalAmount), '100%']);
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10.5);
-      doc.text('1. Collections by Mode', 40, doc.lastAutoTable.finalY + 22);
+      doc.setFontSize(10);
+      doc.setTextColor(15, 23, 42);
+      doc.text('1. Collections by Mode', marginX, cursorY);
 
       doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 28,
-        head: [['Payment / Contribution Mode', 'Receipts', 'Total Amount', 'Share']],
+        startY: cursorY + 6,
+        head: [['Payment / Contribution Mode', 'Rows', 'Total Amount', 'Share']],
         body: modeRows,
         theme: 'striped',
-        headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 9 },
-        bodyStyles: { fontSize: 8.5, textColor: [15, 23, 42] },
+        headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8.5 },
+        bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
         columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
         didParseCell: (data) => {
           if (data.row.index === modeRows.length - 1) {
@@ -3841,11 +3981,18 @@
             data.cell.styles.fillColor = [241, 245, 249];
           }
         },
-        margin: { left: 40, right: 40 }
+        margin: { left: marginX, right: marginX }
       });
 
-      // Section 3: Careoff × Mode Performance Matrix
+      // =========================================================================
+      // SECTION 2: CAREOFF × MODE PERFORMANCE MATRIX
+      // =========================================================================
       const pivotMap = new Map();
+      if (showAllCareoffs) {
+        CAREOFF_CATALOG.forEach(c => {
+          pivotMap.set(c, { name: c, cash: 0, online: 0, cheque: 0, materials: 0, receipts: 0, total: 0 });
+        });
+      }
       filteredReceipts.forEach(r => {
         const key = (r.careOf || '').trim() || 'Direct / Unassigned';
         const row = pivotMap.get(key) || { name: key, cash: 0, online: 0, cheque: 0, materials: 0, receipts: 0, total: 0 };
@@ -3860,15 +4007,19 @@
       });
 
       const pivotRows = [...pivotMap.values()].sort((a, b) => b.total - a.total || b.materials - a.materials || a.name.localeCompare(b.name));
-      const careoffTableBody = pivotRows.map(p => [
-        p.name,
-        formatPdfCurrency(p.cash),
-        formatPdfCurrency(p.online),
-        formatPdfCurrency(p.cheque),
-        String(p.materials),
-        String(p.receipts),
-        formatPdfCurrency(p.total)
-      ]);
+      const careoffTableBody = pivotRows.map(p => {
+        const share = totalAmount > 0 ? `${Math.round((p.total / totalAmount) * 100)}%` : '0%';
+        return [
+          p.name,
+          formatPdfCurrency(p.cash),
+          formatPdfCurrency(p.online),
+          formatPdfCurrency(p.cheque),
+          String(p.materials),
+          String(p.receipts),
+          formatPdfCurrency(p.total),
+          share
+        ];
+      });
       careoffTableBody.push([
         'TOTAL',
         formatPdfCurrency(cashAmt),
@@ -3876,27 +4027,29 @@
         formatPdfCurrency(chequeAmt),
         String(pivotRows.reduce((s, p) => s + p.materials, 0)),
         String(filteredReceipts.length),
-        formatPdfCurrency(totalAmount)
+        formatPdfCurrency(totalAmount),
+        '100%'
       ]);
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10.5);
-      doc.text('2. Careoff Performance Matrix (Careoff x Mode)', 40, doc.lastAutoTable.finalY + 22);
+      doc.setFontSize(10);
+      doc.text('2. Careoff Sheet Performance & Pivot Matrix (Careoff x Mode)', marginX, doc.lastAutoTable.finalY + 20);
 
       doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 28,
-        head: [['Careoff', 'Cash', 'Online', 'Cheque', 'Items', 'Rcpts', 'Total']],
+        startY: doc.lastAutoTable.finalY + 26,
+        head: [['Careoff', 'Cash', 'Online', 'Cheque', 'Items', 'Rcpts', 'Total', 'Share']],
         body: careoffTableBody,
         theme: 'striped',
-        headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8.5 },
-        bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
+        headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8 },
+        bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42] },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
           3: { halign: 'right' },
           4: { halign: 'right' },
           5: { halign: 'right' },
-          6: { halign: 'right', fontStyle: 'bold' }
+          6: { halign: 'right', fontStyle: 'bold' },
+          7: { halign: 'right' }
         },
         didParseCell: (data) => {
           if (data.row.index === careoffTableBody.length - 1) {
@@ -3904,80 +4057,186 @@
             data.cell.styles.fillColor = [241, 245, 249];
           }
         },
-        margin: { left: 40, right: 40 }
+        margin: { left: marginX, right: marginX }
       });
 
-      // Section 4: Active Receipt Books Summary
-      const { bookStats, unassigned } = computeBookwiseStats(filteredReceipts);
-      const activeBooks = [
-        ...bookStats.filter(b => b.rowsCount > 0),
-        ...(unassigned.rowsCount > 0 ? [unassigned] : [])
-      ];
+      // =========================================================================
+      // SECTION 3: TOP MONETARY DONORS
+      // =========================================================================
+      const topDonors = [...filteredReceipts]
+        .filter(r => (Number(r.amount) || 0) > 0)
+        .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))
+        .slice(0, 10);
 
-      if (activeBooks.length > 0) {
+      if (topDonors.length > 0) {
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.text('3. Active Receipt Books Summary', 40, doc.lastAutoTable.finalY + 22);
+        doc.setFontSize(10);
+        doc.text('3. Top Monetary Donors', marginX, doc.lastAutoTable.finalY + 20);
 
-        const bookBody = activeBooks.map(b => [
-          typeof b.bookNo === 'number' ? `Book ${String(b.bookNo).padStart(2, '0')} (${b.rangeLabel})` : 'Unnumbered / Ref',
-          typeof b.bookNo === 'number' ? `${b.usedLeaves.size} / 50` : `${b.rowsCount} rows`,
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 26,
+          head: [['Rank', 'Donor Name', 'Receipt #', 'Date', 'Careoff', 'Mode', 'Amount']],
+          body: topDonors.map((d, idx) => [
+            `#${idx + 1}`,
+            d.donorName || '—',
+            d.receiptNo || '—',
+            toDisplayDate(d.date),
+            d.careOf || '—',
+            d.mode || 'Cash',
+            formatPdfCurrency(d.amount)
+          ]),
+          theme: 'striped',
+          headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8 },
+          bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42] },
+          columnStyles: { 6: { halign: 'right', fontStyle: 'bold' } },
+          margin: { left: marginX, right: marginX }
+        });
+      }
+
+      // =========================================================================
+      // SECTION 4: DATE-WISE COLLECTIONS
+      // =========================================================================
+      const dailyMap = new Map();
+      filteredReceipts.forEach(r => {
+        const dKey = r.date || 'Unknown';
+        const cur = dailyMap.get(dKey) || { date: dKey, amount: 0, count: 0, cash: 0, digital: 0 };
+        const amt = Number(r.amount) || 0;
+        cur.amount += amt;
+        cur.count += 1;
+        if (r.mode === 'Cash') cur.cash += amt;
+        else if (r.mode === 'Online' || r.mode === 'Cheque') cur.digital += amt;
+        dailyMap.set(dKey, cur);
+      });
+      const dailyList = [...dailyMap.values()].sort((a, b) => b.date.localeCompare(a.date));
+
+      if (dailyList.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text('4. Date-Wise Collections Summary', marginX, doc.lastAutoTable.finalY + 20);
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 26,
+          head: [['Date', 'Receipts', 'Cash', 'Online + Cheque', 'Daily Total']],
+          body: dailyList.map(d => [
+            toDisplayDate(d.date),
+            String(d.count),
+            formatPdfCurrency(d.cash),
+            formatPdfCurrency(d.digital),
+            formatPdfCurrency(d.amount)
+          ]),
+          theme: 'striped',
+          headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8 },
+          bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42] },
+          columnStyles: {
+            1: { halign: 'right' },
+            2: { halign: 'right' },
+            3: { halign: 'right' },
+            4: { halign: 'right', fontStyle: 'bold' }
+          },
+          margin: { left: marginX, right: marginX }
+        });
+      }
+
+      // =========================================================================
+      // SECTION 5: RECEIPT BOOK WISE COLLECTIONS (20 BOOKS)
+      // =========================================================================
+      const { bookStats, unassigned } = computeBookwiseStats(filteredReceipts);
+      const booksToInclude = showEmptyBooks
+        ? [...bookStats, ...(unassigned.rowsCount > 0 ? [unassigned] : [])]
+        : [...bookStats.filter(b => b.rowsCount > 0), ...(unassigned.rowsCount > 0 ? [unassigned] : [])];
+
+      if (booksToInclude.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text('5. Receipt Book Wise Collections (20 Books · 001-1000)', marginX, doc.lastAutoTable.finalY + 20);
+
+        const bookBody = booksToInclude.map(b => [
+          typeof b.bookNo === 'number' ? `Book ${String(b.bookNo).padStart(2, '0')}` : 'Other',
+          b.rangeLabel,
+          typeof b.bookNo === 'number' ? `${b.usedLeaves.size}/50` : `${b.rowsCount} rows`,
           [...b.careoffs].join(', ') || '—',
           formatPdfCurrency(b.cash),
-          formatPdfCurrency(b.online + b.cheque),
+          formatPdfCurrency(b.online),
+          formatPdfCurrency(b.cheque),
+          String(b.materials),
           formatPdfCurrency(b.total)
         ]);
 
         doc.autoTable({
-          startY: doc.lastAutoTable.finalY + 28,
-          head: [['Book / Range', 'Used Leaves', 'Careoff(s)', 'Cash', 'Online + Chq', 'Book Total']],
+          startY: doc.lastAutoTable.finalY + 26,
+          head: [['Book #', 'Range', 'Leaves', 'Careoff(s)', 'Cash', 'Online', 'Cheque', 'Items', 'Book Total']],
           body: bookBody,
           theme: 'striped',
-          headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8.5 },
-          bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
+          headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 7.5 },
+          bodyStyles: { fontSize: 7.2, textColor: [15, 23, 42] },
           columnStyles: {
-            1: { halign: 'right' },
-            3: { halign: 'right' },
+            2: { halign: 'right' },
             4: { halign: 'right' },
-            5: { halign: 'right', fontStyle: 'bold' }
+            5: { halign: 'right' },
+            6: { halign: 'right' },
+            7: { halign: 'right' },
+            8: { halign: 'right', fontStyle: 'bold' }
           },
-          margin: { left: 40, right: 40 }
+          margin: { left: marginX, right: marginX }
         });
       }
 
-      // Section 5: Received / Active Materials Summary
-      const activeMaterials = reqProgress.filter(i => i.received > 0);
-      if (activeMaterials.length > 0) {
+      // =========================================================================
+      // SECTION 6: RECEIVED MATERIALS DONATION LOG
+      // =========================================================================
+      if (matReceipts.length > 0) {
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.text('4. Material Requirements Fulfillment (Received Items)', 40, doc.lastAutoTable.finalY + 22);
+        doc.setFontSize(10);
+        doc.text('6. Received Materials Donation Log', marginX, doc.lastAutoTable.finalY + 20);
 
-        const matBody = activeMaterials.map(m => [
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 26,
+          head: [['S.No', 'Date', 'Donor Name', 'Careoff', 'Materials Contributed']],
+          body: matReceipts.map(r => [
+            `#${r.serialNo}`,
+            toDisplayDate(r.date),
+            r.donorName || '—',
+            r.careOf || '—',
+            formatMaterialsString(r.materials)
+          ]),
+          theme: 'striped',
+          headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8 },
+          bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42] },
+          margin: { left: marginX, right: marginX }
+        });
+      }
+
+      // =========================================================================
+      // SECTION 7: MATERIAL REQUIREMENTS CATALOG STATUS
+      // =========================================================================
+      const activeOrPriorityMaterials = reqProgress.filter(i => i.received > 0 || i.required > 1);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('7. Material Requirements Fulfillment Status', marginX, doc.lastAutoTable.finalY + 20);
+
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 26,
+        head: [['#', 'Item Name', 'Required', 'Received', 'Pending', 'Status']],
+        body: activeOrPriorityMaterials.map(m => [
           String(m.id),
           m.en,
           `${m.required} ${m.unit}`,
           `${m.received} ${m.unit}`,
           `${m.pending} ${m.unit}`,
           m.status
-        ]);
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8 },
+        bodyStyles: { fontSize: 7.5, textColor: [15, 23, 42] },
+        columnStyles: {
+          2: { halign: 'right' },
+          3: { halign: 'right' },
+          4: { halign: 'right' }
+        },
+        margin: { left: marginX, right: marginX }
+      });
 
-        doc.autoTable({
-          startY: doc.lastAutoTable.finalY + 28,
-          head: [['#', 'Material Item', 'Required', 'Received', 'Pending', 'Status']],
-          body: matBody,
-          theme: 'striped',
-          headStyles: { fillColor: [27, 54, 93], textColor: 255, fontSize: 8.5 },
-          bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
-          columnStyles: {
-            2: { halign: 'right' },
-            3: { halign: 'right' },
-            4: { halign: 'right' }
-          },
-          margin: { left: 40, right: 40 }
-        });
-      }
-
-      // Footer Page Numbers
+      // Footer Page Numbers on Every Page
       const pageCount = doc.internal.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
@@ -3986,14 +4245,14 @@
         doc.text(
           `Sri Ayyappa Swami Seva Sangam — Receipts 2026 Dashboard Report  |  Page ${i} of ${pageCount}`,
           pageWidth / 2,
-          doc.internal.pageSize.getHeight() - 20,
+          doc.internal.pageSize.getHeight() - 18,
           { align: 'center' }
         );
       }
 
       const dateStamp = new Date().toISOString().split('T')[0];
       doc.save(`Receipts_2026_Dashboard_Report_${dateStamp}.pdf`);
-      showToast('Dashboard Report (PDF) downloaded!');
+      showToast('Complete Dashboard Report with KPI Cards (PDF) downloaded!');
     }
 
     function renderRequirementsTable() {
