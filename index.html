@@ -1023,42 +1023,52 @@
     <!-- VIEW 4: SHEET SYNC / EXPORT                -->
     <!-- ========================================== -->
     <div id="view-export" class="hidden space-y-4 sm:space-y-6">
-      <!-- Direct Script-Free Google Sheets API v4 Card -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
-                Direct Google Sheets API Sync (No Apps Script Required)
-              </h2>
-              <span id="sync-tab-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                Not Connected
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Reads <code class="font-mono font-semibold text-slate-700">Receipts!A2:L</code> every 5 seconds in real time and pushes updates when you click <strong>Add to sheet</strong> or <strong>Delete Row</strong>.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openSheetsConnectModal()"
-              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
-              Configure &amp; Sign In
-            </button>
-          </div>
+      <!-- Connect Receipts 2026 Google Sheet (inline) -->
+      <div id="sheets-connect-panel" class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4 min-w-0 scroll-mt-24">
+        <div class="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-200">
+          <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">Connect Receipts 2026 Google Sheet</h2>
+          <span id="sync-tab-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            Not Connected
+          </span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
-            <span class="font-bold text-slatex-900 block">1. Spreadsheet ID</span>
-            <span id="sync-summary-sheet-id" class="font-mono text-slate-600 break-all mt-1 block">Not set</span>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label for="gs-spreadsheet-input" class="block font-semibold text-slate-700 mb-1">Google Sheet URL or Spreadsheet ID</label>
+            <input type="text" id="gs-spreadsheet-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit" class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
           </div>
-          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
-            <span class="font-bold text-slatex-900 block">2. Target Tab &amp; Range</span>
-            <span id="sync-summary-range" class="font-mono text-slate-600 mt-1 block">Receipts!A2:L</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="gs-tab-name-input" class="block font-semibold text-slate-700 mb-1">Sheet Tab Name</label>
+              <input type="text" id="gs-tab-name-input" value="Receipts" placeholder="Receipts" class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
+            </div>
+            <div>
+              <label for="gs-client-id-input" class="block font-semibold text-slate-700 mb-1">Google OAuth Client ID</label>
+              <input type="text" id="gs-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
+            </div>
           </div>
-          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-0">
-            <span class="font-bold text-slatex-900 block">3. Read &amp; Push Policy</span>
-            <span id="sync-summary-autosync" class="font-mono text-slate-600 mt-1 block">Pulls every 5s &middot; Pushes on "Add to sheet" &amp; Delete</span>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="gs-auto-sync-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600 cursor-pointer" />
+            <span class="font-medium text-slate-700">Auto-refresh from the sheet every 5 seconds</span>
+          </label>
+          <div id="gs-connect-diagnostic" class="hidden p-2.5 rounded-lg font-mono text-[11px] leading-relaxed break-words"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="disconnectGoogleSheet()"
+            class="min-h-[38px] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer">
+            Disconnect
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="connectViaPublicSheetLink()"
+              class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              title="Read-only. Needs the sheet shared as Anyone with the link can view.">
+              Read-only (shared link)
+            </button>
+            <button type="button" onclick="authorizeViaSameTabRedirect()"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
+              Sign in with Google &amp; Sync
+            </button>
           </div>
         </div>
       </div>
@@ -1157,113 +1167,6 @@
         <button type="button" id="confirm-delete-btn" onclick="executePendingDelete()" class="min-h-[38px] px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
           Delete Row
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Google Sheets Direct OAuth 2.0 & Shared Link Connection Modal -->
-  <div id="sheets-connect-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div>
-          <h3 class="font-display font-bold text-base text-slatex-900">Connect Receipts 2026 Google Sheet</h3>
-          <p class="text-[11px] text-slate-500">Direct Google Sheets API v4 OAuth 2.0 or Shared Link Read Sync</p>
-        </div>
-        <button type="button" onclick="closeSheetsConnectModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
-      </div>
-
-      <div class="space-y-3 text-xs">
-        <div>
-          <label for="gs-spreadsheet-input" class="block font-semibold text-slate-700 mb-1">Google Sheet URL or Spreadsheet ID *</label>
-          <input type="text" id="gs-spreadsheet-input" placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
-            class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="gs-tab-name-input" class="block font-semibold text-slate-700 mb-1">Sheet Tab Name</label>
-            <input type="text" id="gs-tab-name-input" value="Receipts" placeholder="Receipts"
-              class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
-          </div>
-          <div>
-            <label for="gs-client-id-input" class="block font-semibold text-slate-700 mb-1">Google OAuth Web Client ID</label>
-            <input type="text" id="gs-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com"
-              class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slatex-900 focus:outline-none focus:border-brand-700" />
-          </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-slatex-900">1. Authorized JavaScript Origin:</span>
-              <button type="button" onclick="copyDetectedOrigin()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-brand-700 cursor-pointer shrink-0">
-                Copy Origin
-              </button>
-            </div>
-            <code id="gs-detected-origin" class="block font-mono text-[11px] text-slate-700 break-all">Detecting...</code>
-          </div>
-
-          <div class="pt-2 border-t border-slate-200 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-slatex-900">2. Authorized Redirect URI (for Redirect Sign-In):</span>
-              <button type="button" onclick="copyDetectedRedirectUri()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-emerald-700 cursor-pointer shrink-0">
-                Copy Redirect URI
-              </button>
-            </div>
-            <code id="gs-detected-redirect-uri" class="block font-mono text-[11px] text-emerald-800 break-all">Detecting...</code>
-            <p class="text-[11px] text-slate-500 leading-snug">
-              In Google Cloud Console &rarr; <strong>OAuth consent screen</strong>, make sure your Gmail (<code class="font-mono">guru4ui@gmail.com</code>) is added under <strong>Test users</strong> (or set Publishing status to <strong>In production</strong>).
-            </p>
-          </div>
-
-          <p id="gs-origin-warning" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2 mt-1">
-            Note: You are viewing inside a temporary sandboxed preview URL. Download <strong>index.html</strong> and open via localhost or GitHub Pages/Netlify for a permanent OAuth origin.
-          </p>
-        </div>
-
-        <!-- Instant 1-Click Shared Link Read Option (Zero OAuth Client ID Required) -->
-        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold text-emerald-950 block">Instant Shared-Link Read Sync (No OAuth Popup Needed)</span>
-              <span class="text-[11px] text-emerald-800">If your Google Sheet Share setting is "Anyone with the link can view", connect right away:</span>
-            </div>
-            <button type="button" onclick="connectViaPublicSheetLink()"
-              class="min-h-[34px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-2xs cursor-pointer shrink-0">
-              Connect Shared Sheet
-            </button>
-          </div>
-        </div>
-
-        <label class="inline-flex items-center gap-2 cursor-pointer select-none pt-1">
-          <input type="checkbox" id="gs-auto-sync-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600 cursor-pointer" />
-          <span class="font-medium text-slate-700">Auto-pull latest rows every 5 seconds (pushes on "Add to sheet" &amp; Delete)</span>
-        </label>
-
-        <!-- Live OAuth & Sheets API Diagnostic Banner -->
-        <div id="gs-connect-diagnostic" class="hidden p-2.5 rounded-lg font-mono text-[11px] leading-relaxed break-words"></div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="disconnectGoogleSheet()"
-          class="min-h-[38px] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer">
-          Disconnect
-        </button>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="closeSheetsConnectModal()"
-            class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
-            Cancel
-          </button>
-          <button type="button" onclick="authorizeViaSameTabRedirect()"
-            class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
-            title="Uses full-page Google Sign-In redirect so popup blockers never interfere">
-            Redirect Sign-In
-          </button>
-          <button type="button" onclick="saveAndAuthorizeGoogleSheet()"
-            class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
-            Authorize &amp; Sync Now
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -3365,49 +3268,34 @@
       return window.location.origin + window.location.pathname;
     }
 
+    // The connect form lives on the Sheet Sync / Export tab (no popup dialog).
     function openSheetsConnectModal() {
+      fillSheetsConnectForm();
+      if (typeof switchTab === 'function') switchTab('export');
+      const panel = document.getElementById('sheets-connect-panel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function fillSheetsConnectForm() {
       const cfg = getGoogleSheetsConfig();
-      document.getElementById('gs-spreadsheet-input').value = cfg.spreadsheetId || '';
-      document.getElementById('gs-tab-name-input').value = cfg.sheetName || 'Receipts';
-      document.getElementById('gs-client-id-input').value = cfg.clientId || '';
-      document.getElementById('gs-auto-sync-checkbox').checked = cfg.autoSync !== false;
-
-      const originEl = document.getElementById('gs-detected-origin');
-      const redirectUriEl = document.getElementById('gs-detected-redirect-uri');
-      const warnEl = document.getElementById('gs-origin-warning');
-      const origin = window.location.origin;
-      originEl.textContent = origin;
-      if (redirectUriEl) redirectUriEl.textContent = getExactRedirectUri();
-      if (origin === 'null' || origin.includes('usercontent') || origin.includes('sandbox')) {
-        warnEl.classList.remove('hidden');
-      } else {
-        warnEl.classList.add('hidden');
-      }
-
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      set('gs-spreadsheet-input', cfg.spreadsheetId || '');
+      set('gs-tab-name-input', cfg.sheetName || 'Receipts');
+      set('gs-client-id-input', cfg.clientId || '');
+      const auto = document.getElementById('gs-auto-sync-checkbox');
+      if (auto) auto.checked = cfg.autoSync !== false;
       const diagBox = document.getElementById('gs-connect-diagnostic');
       if (diagBox) {
         if ((gsAccessToken || cfg.publicReadOnly) && cfg.spreadsheetId) {
-          const modeTxt = gsAccessToken ? 'OAuth Read/Write' : 'Shared Link Read-Only';
-          showGsDiagnostic(`Connected (${modeTxt}) to Spreadsheet ID: ${cfg.spreadsheetId} (Tab: ${cfg.sheetName || 'Receipts'})`, 'success');
+          const modeTxt = gsAccessToken ? 'Read & write' : 'Read-only (shared link)';
+          showGsDiagnostic(`Connected (${modeTxt}) to tab "${cfg.sheetName || 'Receipts'}".`, 'success');
         } else {
           diagBox.classList.add('hidden');
         }
       }
-
-      document.getElementById('sheets-connect-modal').classList.remove('hidden');
     }
 
-    function closeSheetsConnectModal() {
-      document.getElementById('sheets-connect-modal').classList.add('hidden');
-    }
-
-    function copyDetectedOrigin() {
-      copyTextToClipboard(window.location.origin, 'JavaScript Origin copied!');
-    }
-
-    function copyDetectedRedirectUri() {
-      copyTextToClipboard(getExactRedirectUri(), 'Authorized Redirect URI copied!');
-    }
+    function closeSheetsConnectModal() {}
 
     function disconnectGoogleSheet() {
       gsAccessToken = null;
@@ -4710,6 +4598,7 @@
       updateGoogleSheetsUIStatus();
       updateWhatsAppSetupBadge();
       renderAll();
+      fillSheetsConnectForm();
       trySilentGoogleReconnect();
       startGoogleSheetsAutoPull();
       gsUpdatePendingIndicator();
