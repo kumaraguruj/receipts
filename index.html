@@ -1267,7 +1267,7 @@
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-slatex-900">Your Exact JavaScript Origin:</span>
+            <span class="font-bold text-slatex-900">Your Exact JavaScript Origin &amp; Redirect URI:</span>
             <button type="button" onclick="copyDetectedOrigin()" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-brand-700 cursor-pointer">
               Copy Origin
             </button>
@@ -1292,13 +1292,18 @@
           class="min-h-[38px] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer">
           Disconnect
         </button>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="closeSheetsConnectModal()"
-            class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+            class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
             Cancel
           </button>
+          <button type="button" onclick="authorizeViaSameTabRedirect()"
+            class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+            title="Uses full-page Google Sign-In redirect so popup blockers never interfere">
+            Redirect Sign-In
+          </button>
           <button type="button" onclick="saveAndAuthorizeGoogleSheet()"
-            class="min-h-[38px] px-4 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
+            class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
             Authorize &amp; Sync Now
           </button>
         </div>
@@ -3461,6 +3466,128 @@
       if (rangeEl) rangeEl.textContent = `${cfg.sheetName || 'Receipts'}!A2:L`;
     }
 
+    function detectColumnMapFromHeaders(headerRow) {
+      if (!Array.isArray(headerRow) || headerRow.length === 0) return;
+      const map = { ...gsColumnMap };
+      headerRow.forEach((rawH, idx) => {
+        const h = String(rawH || '').trim().toLowerCase();
+        if (!h) return;
+        if (h.includes('serial') || h === 's.no' || h === 'sno' || h === '#') map.serialNo = idx;
+        else if (h.includes('receipt') || h === 'rcpt' || h.includes('rcpt no')) map.receiptNo = idx;
+        else if (h === 'date' || h.includes('date')) map.date = idx;
+        else if (h.includes('donor') || h === 'name') map.donorName = idx;
+        else if (h.includes('care') || h.includes('c/o')) map.careOf = idx;
+        else if (h.includes('address') || h.includes('place') || h.includes('city')) map.address = idx;
+        else if (h.includes('ref') || h.includes('remark') || h.includes('upi')) map.reference = idx;
+        else if (h.includes('phone') || h.includes('mobile') || h.includes('contact')) map.phoneNo = idx;
+        else if (h === 'mode' || h.includes('payment')) map.mode = idx;
+        else if (h.includes('amount') || h === 'amt') map.amount = idx;
+        else if (h.includes('material') || h.includes('item')) map.materials = idx;
+        else if (h.includes('running') || h.includes('balance') || h === 'bal') map.runningValue = idx;
+      });
+      gsColumnMap = map;
+    }
+
+    async function pullFromGoogleSheet(silent = false) {
+      const cfg = getGoogleSheetsConfig();
+      if (!gsAccessToken || !cfg.spreadsheetId) {
+        if (!silent) openSheetsConnectModal();
+        return false;
+      }
+      if (isGsSyncing) return false;
+      isGsSyncing = true;
+
+      try {
+        let targetTab = cfg.sheetName || 'Receipts';
+        let range = encodeURIComponent(`${targetTab}!A1:L1000`);
+        let res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
+          headers: { Authorization: `Bearer ${gsAccessToken}` }
+        });
+
+        // Auto-discover tab name if configured tab doesn't exist
+        if (res.status === 400) {
+          const metaRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}?fields=sheets(properties(sheetId,title))`, {
+            headers: { Authorization: `Bearer ${gsAccessToken}` }
+          });
+          if (metaRes.ok) {
+            const meta = await metaRes.json();
+            const firstTitle = meta.sheets?.[0]?.properties?.title;
+            if (firstTitle && firstTitle !== targetTab) {
+              targetTab = firstTitle;
+              localStorage.setItem(GS_CONFIG_KEY, JSON.stringify({ ...cfg, sheetName: targetTab }));
+              updateGoogleSheetsUIStatus();
+              range = encodeURIComponent(`${targetTab}!A1:L1000`);
+              res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
+                headers: { Authorization: `Bearer ${gsAccessToken}` }
+              });
+            }
+          }
+        }
+
+        if (res.status === 401) {
+          gsAccessToken = null;
+          try { sessionStorage.removeItem(GS_SESSION_TOKEN_KEY); } catch (e) {}
+          updateGoogleSheetsUIStatus();
+          throw new Error('Google session expired. Please click Authorize & Sync Now again.');
+        }
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          const apiMsg = errBody?.error?.message || `HTTP ${res.status}`;
+          throw new Error(apiMsg);
+        }
+
+        const data = await res.json();
+        const rows = Array.isArray(data.values) ? data.values : [];
+
+        if (rows.length > 0) {
+          detectColumnMapFromHeaders(rows[0]);
+          const dataRows = rows.slice(1).filter(r => r.some(cell => String(cell || '').trim() !== ''));
+          const parsed = dataRows.map((row, idx) => {
+            const rawAmt = String(row[gsColumnMap.amount] ?? '').replace(/[₹,\s]/g, '');
+            let numAmt = parseFloat(rawAmt) || 0;
+            let phone = String(row[gsColumnMap.phoneNo] ?? '').replace(/\D/g, '').slice(-10);
+
+            if (!phone && numAmt >= 6000000000 && numAmt <= 9999999999) {
+              phone = String(Math.round(numAmt));
+              numAmt = 0;
+            }
+
+            return {
+              serialNo: parseInt(row[gsColumnMap.serialNo], 10) || (idx + 1),
+              receiptNo: String(row[gsColumnMap.receiptNo] ?? '').trim(),
+              date: toISODate(row[gsColumnMap.date]) || getTodayISO(),
+              donorName: String(row[gsColumnMap.donorName] ?? '').trim(),
+              careOf: String(row[gsColumnMap.careOf] ?? '').trim(),
+              address: String(row[gsColumnMap.address] ?? '').trim(),
+              reference: String(row[gsColumnMap.reference] ?? '').trim(),
+              phoneNo: phone,
+              mode: String(row[gsColumnMap.mode] ?? 'Cash').trim() || 'Cash',
+              amount: numAmt,
+              materials: parseMaterialsString(row[gsColumnMap.materials] ?? '')
+            };
+          }).filter(r => r.donorName || r.amount > 0 || r.materials.length > 0);
+
+          if (parsed.length > 0) {
+            receipts = normalizeReceiptsData(parsed);
+            saveReceipts();
+          }
+        }
+
+        hasInitialPulledFromSheet = true;
+        renderAll();
+        showGsDiagnostic(`Connected! Loaded ${receipts.length} rows from "${targetTab}".`, 'success');
+        if (!silent) showToast(`Synced ${receipts.length} rows from Google Sheet (${targetTab})!`);
+        return true;
+      } catch (err) {
+        showGsDiagnostic(`Google Sheets API Error: ${err.message}`, 'error');
+        if (!silent) showToast(`Read failed: ${err.message}`, 'error');
+        return false;
+      } finally {
+        isGsSyncing = false;
+      }
+    }
+
     function initGoogleTokenClient(clientId, onSuccessCallback) {
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
         return null;
@@ -3470,13 +3597,16 @@
         scope: 'https://www.googleapis.com/auth/spreadsheets',
         error_callback: (err) => {
           const errType = err?.type || '';
-          const msg = err?.message || errType || 'Popup blocked or closed';
-          if (errType === 'popup_failed_to_open' || String(msg).toLowerCase().includes('popup')) {
+          const msg = err?.message || errType || 'Popup closed';
+          if (errType === 'popup_failed_to_open') {
             showGsDiagnostic('Popup blocked by browser — redirecting to Google Sign-In in this tab...', 'info');
             launchRedirectOAuthFallback(clientId);
             return;
           }
-          showGsDiagnostic(`Google OAuth Error: ${msg}`, 'error');
+          showGsDiagnostic(
+            `Google OAuth Error: ${msg}. Verify "${window.location.origin}" is added under Authorized JavaScript origins in Google Cloud Console, or click "Redirect Sign-In" below.`,
+            'error'
+          );
           showToast(`OAuth Error: ${msg}`, 'error');
         },
         callback: async (tokenResponse) => {
@@ -3511,6 +3641,20 @@
       authUrl.searchParams.set('include_granted_scopes', 'true');
       authUrl.searchParams.set('state', 'sass_gs_oauth');
       window.location.assign(authUrl.toString());
+    }
+
+    function authorizeViaSameTabRedirect() {
+      const spreadsheetId = extractSpreadsheetId(document.getElementById('gs-spreadsheet-input').value);
+      const sheetName = document.getElementById('gs-tab-name-input').value.trim() || 'Receipts';
+      const clientId = document.getElementById('gs-client-id-input').value.trim();
+      const autoSync = document.getElementById('gs-auto-sync-checkbox').checked;
+
+      if (!spreadsheetId || !clientId) {
+        showGsDiagnostic('Please enter both Google Sheet ID/URL and OAuth Client ID.', 'error');
+        return;
+      }
+      localStorage.setItem(GS_CONFIG_KEY, JSON.stringify({ spreadsheetId, sheetName, clientId, autoSync }));
+      launchRedirectOAuthFallback(clientId);
     }
 
     function captureRedirectOAuthTokenFromHash() {
