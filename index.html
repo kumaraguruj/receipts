@@ -1756,7 +1756,6 @@
     let gsAccessToken = null;
     let gsTokenClient = null;
     let gsAutoPullTimer = null;
-    let isGsSyncing = false;
     let hasInitialPulledFromSheet = false;
     let gsCachedSheetId = null;
     let gsCachedSheetName = '';
@@ -2423,11 +2422,9 @@
 
       try {
         const cfg = getGoogleSheetsConfig();
-        if (gsAccessToken && cfg.spreadsheetId) {
-          await pullFromGoogleSheet(true);
-        }
 
         let savedRecord;
+        let isNewRecord = false;
         if (editSerial) {
           const idx = receipts.findIndex(r => Number(r.serialNo) === editSerial);
           if (idx !== -1) {
@@ -2451,14 +2448,27 @@
             materials
           };
           receipts.push(savedRecord);
+          isNewRecord = true;
         }
 
         saveReceipts();
         renderAll();
 
-        if (gsAccessToken && cfg.spreadsheetId) {
-          await pushAllToGoogleSheet(true);
-          showToast(`Saved Receipt #${savedRecord.serialNo} & synced to Google Sheet!`);
+        if (gsCanWrite()) {
+          const localSerial = savedRecord.serialNo;
+          gsQueueOp({ type: 'upsert', serialNo: localSerial, record: { ...savedRecord }, isNew: isNewRecord, ts: Date.now() + Math.random() });
+          const result = await gsFlushOutbox();
+          const mine = result.written.find(w => w.type === 'upsert' && w.from === localSerial);
+          if (mine) savedRecord = { ...savedRecord, serialNo: mine.serialNo };
+          if (result.ok) {
+            const moved = mine && mine.serialNo !== localSerial ? ` (another device took #${localSerial}, so this is #${mine.serialNo})` : '';
+            showToast(`Saved Receipt #${savedRecord.serialNo} & synced to Google Sheet${moved}`);
+          } else if (!mine) {
+            showToast(`Saved #${savedRecord.serialNo} on this device, but NOT written to Google Sheet: ${result.error}. It will retry automatically.`, 'error');
+          } else {
+            showToast(`Saved Receipt #${savedRecord.serialNo} to Google Sheet. ${result.pending} older change(s) still pending: ${result.error}`, 'info');
+          }
+          await pullFromGoogleSheet(true);
         } else if (cfg.publicReadOnly && cfg.spreadsheetId) {
           showToast(`Saved Receipt #${savedRecord.serialNo} locally! (Sign in with OAuth to write back to Google Sheet)`, 'info');
         } else {
@@ -2532,19 +2542,20 @@
       }
 
       try {
-        const cfg = getGoogleSheetsConfig();
-        if (gsAccessToken && cfg.spreadsheetId) {
-          await pullFromGoogleSheet(true);
-        }
-
-        receipts = receipts.filter(r => Number(r.serialNo) !== target)
-          .map((r, i) => ({ ...r, serialNo: i + 1 }));
+        // Serial numbers are permanent IDs: deleting a row never renumbers the others.
+        receipts = receipts.filter(r => Number(r.serialNo) !== target);
         saveReceipts();
         renderAll();
 
-        if (gsAccessToken && cfg.spreadsheetId) {
-          await pushAllToGoogleSheet(true);
-          showToast(`Deleted #${target} & synced to Google Sheet!`);
+        if (gsCanWrite()) {
+          gsQueueOp({ type: 'delete', serialNo: target, ts: Date.now() + Math.random() });
+          const result = await gsFlushOutbox();
+          if (result.ok) {
+            showToast(`Deleted #${target} & synced to Google Sheet!`);
+          } else {
+            showToast(`Deleted #${target} on this device, but NOT from Google Sheet: ${result.error}. It will retry automatically.`, 'error');
+          }
+          await pullFromGoogleSheet(true);
         } else {
           showToast(`Deleted #${target} locally!`);
         }
@@ -3518,6 +3529,7 @@
       const rangeEl = document.getElementById('sync-summary-range');
       if (idEl) idEl.textContent = cfg.spreadsheetId || 'Not set';
       if (rangeEl) rangeEl.textContent = `${cfg.sheetName || 'Receipts'}!A2:L`;
+      if (typeof gsUpdatePendingIndicator === 'function') gsUpdatePendingIndicator();
     }
 
     function detectColumnMapFromHeaders(headerRow) {
@@ -3571,8 +3583,8 @@
         };
       }).filter(r => r.donorName || r.amount > 0 || r.materials.length > 0);
 
-      if (parsed.length > 0) {
-        receipts = normalizeReceiptsData(parsed);
+      if (parsed.length > 0 || hasInitialPulledFromSheet) {
+        receipts = gsOverlayOutbox(normalizeReceiptsData(parsed));
         saveReceipts();
       }
     }
@@ -3642,14 +3654,24 @@
         if (!silent) openSheetsConnectModal();
         return false;
       }
-      if (isGsSyncing) return false;
-      isGsSyncing = true;
+      if (gsPullPromise) return gsPullPromise;
+      gsPullPromise = gsPullFromGoogleSheetInner(cfg, silent);
+      try {
+        return await gsPullPromise;
+      } finally {
+        gsPullPromise = null;
+      }
+    }
 
+    async function gsPullFromGoogleSheetInner(cfg, silent) {
+      const epochAtStart = gsWriteEpoch;
+      const writeOverlapped = () => gsWritesInFlight > 0 || gsWriteEpoch !== epochAtStart;
       try {
         let targetTab = cfg.sheetName || 'Receipts';
 
         if (!gsAccessToken && cfg.publicReadOnly) {
           const rows = await pullFromPublicGoogleSheet(cfg.spreadsheetId, targetTab);
+          if (writeOverlapped()) return true;
           applySheetRowsToReceipts(rows);
           hasInitialPulledFromSheet = true;
           renderAll();
@@ -3657,7 +3679,7 @@
           return true;
         }
 
-        let range = encodeURIComponent(`${targetTab}!A1:L1000`);
+        let range = encodeURIComponent(`${targetTab}!A1:L`);
         let res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
           headers: { Authorization: `Bearer ${gsAccessToken}` }
         });
@@ -3673,7 +3695,7 @@
               targetTab = firstTitle;
               localStorage.setItem(GS_CONFIG_KEY, JSON.stringify({ ...cfg, sheetName: targetTab }));
               updateGoogleSheetsUIStatus();
-              range = encodeURIComponent(`${targetTab}!A1:L1000`);
+              range = encodeURIComponent(`${targetTab}!A1:L`);
               res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
                 headers: { Authorization: `Bearer ${gsAccessToken}` }
               });
@@ -3695,6 +3717,8 @@
         }
 
         const data = await res.json();
+        // A save or delete started while this read was in flight: these rows are stale.
+        if (writeOverlapped()) return true;
         const rows = Array.isArray(data.values) ? data.values : [];
         applySheetRowsToReceipts(rows);
 
@@ -3707,8 +3731,6 @@
         showGsDiagnostic(`Google Sheets API Error: ${err.message}`, 'error');
         if (!silent) showToast(`Read failed: ${err.message}`, 'error');
         return false;
-      } finally {
-        isGsSyncing = false;
       }
     }
 
@@ -3849,67 +3871,400 @@
       }
     }
 
-    async function pushAllToGoogleSheet(silent = false) {
+    // -------------------------------------------------------------------------
+    // Row-level Google Sheets writes (keyed by Serial No, column A)
+    // Every local change becomes an op in a persisted outbox. Ops are written
+    // one at a time, each touching only its own row, so devices never
+    // overwrite each other's rows. Failed ops stay queued and retry.
+    // -------------------------------------------------------------------------
+    const GS_OUTBOX_KEY = 'sass_gs_outbox_v1';
+    let gsWriteChain = Promise.resolve();
+    let gsWritesInFlight = 0;
+    let gsWriteEpoch = 0;
+    let gsPullPromise = null;
+    let gsRunningFormulasEnsured = false;
+    let gsNextRetryAt = 0;
+    let gsRetryDelayMs = 5000;
+    let gsLastReportedError = '';
+    let gsInFlightOpTs = null;
+
+    function gsLoadOutbox() {
+      try {
+        const raw = localStorage.getItem(GS_OUTBOX_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function gsSaveOutbox(ops) {
+      try { localStorage.setItem(GS_OUTBOX_KEY, JSON.stringify(ops)); } catch (e) {}
+      gsUpdatePendingIndicator(ops.length);
+    }
+
+    function gsUpdatePendingIndicator(count = gsLoadOutbox().length) {
+      const label = document.getElementById('header-sheets-label');
+      const btn = document.getElementById('header-sheets-status-btn');
+      if (!label || !btn) return;
+      const base = label.textContent.replace(/ · \d+ pending$/, '');
+      label.textContent = count > 0 ? `${base} · ${count} pending` : base;
+      btn.title = count > 0
+        ? `${count} change(s) not yet written to Google Sheet${gsLastReportedError ? ' — last error: ' + gsLastReportedError : ''}`
+        : '';
+    }
+
+    // Queue a change. A newer op for the same serial supersedes an older one,
+    // except that a still-unsent "new" receipt stays a create.
+    function gsQueueOp(op) {
+      const ops = gsLoadOutbox();
+      const serial = Number(op.serialNo);
+      const existingIdx = ops.findIndex(o => Number(o.serialNo) === serial);
+      if (existingIdx !== -1) {
+        const prev = ops[existingIdx];
+        const prevStillUnsent = prev.isNew && prev.ts !== gsInFlightOpTs;
+        if (op.type === 'delete' && prev.type === 'upsert' && prevStillUnsent) {
+          ops.splice(existingIdx, 1); // never reached the sheet: nothing to delete
+        } else {
+          ops[existingIdx] = { ...op, isNew: op.type === 'upsert' && prevStillUnsent, attempts: 0, lastError: '' };
+        }
+      } else {
+        ops.push({ ...op, attempts: 0, lastError: '' });
+      }
+      gsWriteEpoch++;
+      gsNextRetryAt = 0;
+      gsRetryDelayMs = 5000;
+      gsSaveOutbox(ops);
+    }
+
+    // Lay queued local changes over rows just read from the sheet,
+    // so a pull never hides an edit that hasn't been written yet.
+    function gsOverlayOutbox(list) {
+      const ops = gsLoadOutbox();
+      if (ops.length === 0) return list;
+      let out = list.slice();
+      ops.forEach(op => {
+        const serial = Number(op.serialNo);
+        if (op.type === 'delete') {
+          out = out.filter(r => Number(r.serialNo) !== serial);
+        } else if (op.isNew) {
+          out.push(normalizeReceiptsData([op.record])[0]);
+        } else {
+          const idx = out.findIndex(r => Number(r.serialNo) === serial);
+          const rec = normalizeReceiptsData([op.record])[0];
+          if (idx !== -1) out[idx] = rec; else out.push(rec);
+        }
+      });
+      return out;
+    }
+
+    function gsColLetter(idx) {
+      let n = Number(idx) + 1;
+      let s = '';
+      while (n > 0) {
+        const m = (n - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function gsTabRef() {
+      const tab = getGoogleSheetsConfig().sheetName || 'Receipts';
+      return `'${tab.replace(/'/g, "''")}'`;
+    }
+
+    function gsLastColIdx() {
+      return Math.max(11, ...Object.values(gsColumnMap).filter(Number.isInteger));
+    }
+
+    async function gsApi(path, options = {}) {
       const cfg = getGoogleSheetsConfig();
-      if (!gsAccessToken || !cfg.spreadsheetId) {
-        if (!silent) openSheetsConnectModal();
+      if (!gsAccessToken) throw new Error('Not signed in to Google. Click Authorize & Sync Now.');
+      const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}${path}`, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${gsAccessToken}`,
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) {
+        gsAccessToken = null;
+        try { sessionStorage.removeItem(GS_SESSION_TOKEN_KEY); } catch (e) {}
+        updateGoogleSheetsUIStatus();
+        throw new Error('Google session expired. Click Authorize & Sync Now to sign in again.');
+      }
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      }
+      return res.json().catch(() => ({}));
+    }
+
+    // Returns serial numbers by sheet row: rowSerials[i] is the serial on row i + 1.
+    async function gsReadSerialColumn() {
+      const col = gsColLetter(gsColumnMap.serialNo ?? 0);
+      const range = encodeURIComponent(`${gsTabRef()}!${col}1:${col}`);
+      const data = await gsApi(`/values/${range}?majorDimension=COLUMNS`);
+      const colVals = (data.values && data.values[0]) || [];
+      return colVals.map((v, i) => (i === 0 ? null : (parseInt(v, 10) || null)));
+    }
+
+    function gsRowsForSerial(rowSerials, serial) {
+      const rows = [];
+      rowSerials.forEach((s, i) => { if (s === serial) rows.push(i + 1); });
+      return rows;
+    }
+
+    function gsRunningFormula() {
+      const amt = gsColLetter(gsColumnMap.amount ?? 9);
+      return `=SUM(OFFSET(${amt}$2,0,0,ROW()-1,1))`;
+    }
+
+    // USER_ENTERED would turn text like "042", "12/3" or a phone number into
+    // numbers or dates. A leading apostrophe keeps it as typed.
+    function gsText(v) {
+      const s = String(v ?? '');
+      return s === '' ? '' : `'${s}`;
+    }
+
+    // The sheet's locale is en_US, so "01-12-2026" typed as text is read as
+    // 12 Jan and "17-11-2026" stays a string. DATE() is the same in every locale.
+    function gsDateFormula(isoDate) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(toISODate(isoDate) || '');
+      if (!m) return gsText(isoDate);
+      return `=DATE(${Number(m[1])},${Number(m[2])},${Number(m[3])})`;
+    }
+
+    function gsBuildRow(record) {
+      const row = new Array(gsLastColIdx() + 1).fill('');
+      row[gsColumnMap.serialNo] = record.serialNo;
+      row[gsColumnMap.receiptNo] = gsText(record.receiptNo);
+      row[gsColumnMap.date] = gsDateFormula(record.date);
+      row[gsColumnMap.donorName] = gsText(record.donorName);
+      row[gsColumnMap.careOf] = gsText(record.careOf);
+      row[gsColumnMap.address] = gsText(record.address);
+      row[gsColumnMap.reference] = gsText(record.reference);
+      row[gsColumnMap.phoneNo] = gsText(record.phoneNo);
+      row[gsColumnMap.mode] = gsText(record.mode);
+      row[gsColumnMap.amount] = Number(record.amount) || 0;
+      row[gsColumnMap.materials] = gsText(formatMaterialsString(record.materials));
+      row[gsColumnMap.runningValue] = gsRunningFormula();
+      return row;
+    }
+
+    // Old versions wrote Running Value as fixed numbers. Replace them once with
+    // a row-relative formula so single-row writes keep every balance correct.
+    async function gsEnsureRunningFormulas(lastRow) {
+      if (gsRunningFormulasEnsured || lastRow < 2) {
+        gsRunningFormulasEnsured = gsRunningFormulasEnsured || lastRow >= 2;
         return;
       }
-      if (!hasInitialPulledFromSheet) {
-        const pulled = await pullFromGoogleSheet(true);
-        if (!pulled) {
-          if (!silent) showToast('Write blocked: Could not pull latest Google Sheet data first.', 'error');
-          return;
-        }
-      }
-      if (isGsSyncing) return;
-      isGsSyncing = true;
+      const col = gsColLetter(gsColumnMap.runningValue ?? 11);
+      const values = Array.from({ length: lastRow - 1 }, () => [gsRunningFormula()]);
+      const range = encodeURIComponent(`${gsTabRef()}!${col}2:${col}${lastRow}`);
+      await gsApi(`/values/${range}?valueInputOption=USER_ENTERED`, {
+        method: 'PUT',
+        body: JSON.stringify({ values })
+      });
+      gsRunningFormulasEnsured = true;
+    }
 
-      try {
-        const withBal = getReceiptsWithRunningBalance();
-        const values = withBal.map(r => {
-          const row = new Array(12).fill('');
-          row[gsColumnMap.serialNo] = r.serialNo;
-          row[gsColumnMap.receiptNo] = r.receiptNo;
-          row[gsColumnMap.date] = toDisplayDate(r.date);
-          row[gsColumnMap.donorName] = r.donorName;
-          row[gsColumnMap.careOf] = r.careOf;
-          row[gsColumnMap.address] = r.address;
-          row[gsColumnMap.reference] = r.reference;
-          row[gsColumnMap.phoneNo] = r.phoneNo;
-          row[gsColumnMap.mode] = r.mode;
-          row[gsColumnMap.amount] = r.amount;
-          row[gsColumnMap.materials] = formatMaterialsString(r.materials);
-          row[gsColumnMap.runningValue] = r.runningValue;
-          return row;
-        });
+    async function gsEnsureColumnMap() {
+      const range = encodeURIComponent(`${gsTabRef()}!A1:L1`);
+      const data = await gsApi(`/values/${range}`);
+      const header = (data.values && data.values[0]) || [];
+      if (header.length === 0) throw new Error('Header row (row 1) is empty in the sheet tab; refusing to write without column names.');
+      detectColumnMapFromHeaders(header);
+    }
 
-        const clearRange = encodeURIComponent(`${cfg.sheetName || 'Receipts'}!A2:L1000`);
-        await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${clearRange}:clear`, {
+    // Format only the row just written, so existing cells keep their own format.
+    async function gsFormatDateCell(row) {
+      const sheetId = await gsGetSheetId();
+      const col = gsColumnMap.date ?? 2;
+      await gsApi(':batchUpdate', {
+        method: 'POST',
+        body: JSON.stringify({
+          requests: [{
+            repeatCell: {
+              range: { sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: col, endColumnIndex: col + 1 },
+              cell: { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd-mm-yyyy' } } },
+              fields: 'userEnteredFormat.numberFormat'
+            }
+          }]
+        })
+      });
+    }
+
+    async function gsGetSheetId() {
+      const sheetName = getGoogleSheetsConfig().sheetName || 'Receipts';
+      if (gsCachedSheetId !== null && gsCachedSheetName === sheetName) return gsCachedSheetId;
+      const meta = await gsApi('?fields=sheets(properties(sheetId,title))');
+      const target = (meta.sheets || []).find(s => s.properties?.title === sheetName);
+      if (!target) throw new Error(`Tab "${sheetName}" not found in the spreadsheet.`);
+      gsCachedSheetId = target.properties.sheetId;
+      gsCachedSheetName = sheetName;
+      return gsCachedSheetId;
+    }
+
+    function gsRenumberQueuedSerial(oldSerial, newSerial) {
+      const ops = gsLoadOutbox().map(o => {
+        if (Number(o.serialNo) !== oldSerial) return o;
+        return { ...o, serialNo: newSerial, record: o.record ? { ...o.record, serialNo: newSerial } : o.record };
+      });
+      gsSaveOutbox(ops);
+      receipts = receipts.map(r => (Number(r.serialNo) === oldSerial ? { ...r, serialNo: newSerial } : r));
+      saveReceipts();
+    }
+
+    // Writes one op. Returns { serialNo } (the final serial, which can change for new rows).
+    async function gsExecuteOp(op) {
+      const lastCol = gsColLetter(gsLastColIdx());
+      const tab = gsTabRef();
+      const serial = Number(op.serialNo);
+
+      if (op.type === 'delete') {
+        const rowSerials = await gsReadSerialColumn();
+        const rows = gsRowsForSerial(rowSerials, serial);
+        if (rows.length === 0) return { serialNo: serial }; // already gone
+        const sheetId = await gsGetSheetId();
+        await gsApi(':batchUpdate', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${gsAccessToken}` }
+          body: JSON.stringify({
+            requests: [{
+              deleteDimension: {
+                range: { sheetId, dimension: 'ROWS', startIndex: rows[0] - 1, endIndex: rows[0] }
+              }
+            }]
+          })
         });
-
-        if (values.length > 0) {
-          const writeRange = encodeURIComponent(`${cfg.sheetName || 'Receipts'}!A2:L${values.length + 1}`);
-          const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${writeRange}?valueInputOption=USER_ENTERED`, {
-            method: 'PUT',
-            headers: {
-              Authorization: `Bearer ${gsAccessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ values })
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-          await formatGoogleSheetDateColumn(cfg.spreadsheetId, cfg.sheetName || 'Receipts', values.length + 1);
-        }
-        if (!silent) showToast(`Wrote ${values.length} rows to ${cfg.sheetName} (dd-mm-yyyy)!`);
-      } catch (err) {
-        if (!silent) showToast(`Write failed: ${err.message}`, 'error');
-      } finally {
-        isGsSyncing = false;
+        return { serialNo: serial };
       }
+
+      const rowSerials = await gsReadSerialColumn();
+      await gsEnsureRunningFormulas(rowSerials.length);
+      let record = { ...op.record, serialNo: serial };
+      const existingRows = op.isNew ? [] : gsRowsForSerial(rowSerials, serial);
+
+      if (existingRows.length > 0) {
+        const row = existingRows[0];
+        const range = encodeURIComponent(`${tab}!A${row}:${lastCol}${row}`);
+        await gsApi(`/values/${range}?valueInputOption=USER_ENTERED`, {
+          method: 'PUT',
+          body: JSON.stringify({ values: [gsBuildRow(record)] })
+        });
+        await gsFormatDateCell(row);
+        return { serialNo: serial };
+      }
+
+      // New row (or an edited row that another device deleted): append it.
+      // Take the next free serial against what is in the sheet right now.
+      const sheetMax = rowSerials.reduce((m, s) => Math.max(m, s || 0), 0);
+      if (op.isNew && gsRowsForSerial(rowSerials, serial).length > 0) {
+        const localMax = receipts.reduce((m, r) => Math.max(m, Number(r.serialNo) || 0), 0);
+        const next = Math.max(sheetMax, localMax) + 1;
+        gsRenumberQueuedSerial(serial, next);
+        record = { ...record, serialNo: next };
+      }
+
+      const appendRange = encodeURIComponent(`${tab}!A1:${lastCol}1`);
+      const appended = await gsApi(`/values/${appendRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+        method: 'POST',
+        body: JSON.stringify({ values: [gsBuildRow(record)] })
+      });
+      const m = /![A-Z]+(\d+)/.exec(appended?.updates?.updatedRange || '');
+      const ourRow = m ? parseInt(m[1], 10) : null;
+
+      // Two devices can append the same serial at the same moment.
+      // The row that landed lower moves itself to the next free serial.
+      if (ourRow) {
+        const after = await gsReadSerialColumn();
+        const dupRows = gsRowsForSerial(after, record.serialNo);
+        if (dupRows.length > 1 && dupRows[0] !== ourRow) {
+          const next = after.reduce((mx, s) => Math.max(mx, s || 0), 0) + 1;
+          const serialCol = gsColLetter(gsColumnMap.serialNo ?? 0);
+          const cell = encodeURIComponent(`${tab}!${serialCol}${ourRow}`);
+          await gsApi(`/values/${cell}?valueInputOption=USER_ENTERED`, {
+            method: 'PUT',
+            body: JSON.stringify({ values: [[next]] })
+          });
+          gsRenumberQueuedSerial(record.serialNo, next);
+          record = { ...record, serialNo: next };
+        }
+        await gsFormatDateCell(ourRow);
+      }
+      return { serialNo: record.serialNo };
+    }
+
+    // Writes every queued op in order, one at a time. Stops at the first failure
+    // so ops are never applied out of order. Resolves to
+    // { ok, written: [{ type, from, serialNo }], pending, error }.
+    function gsFlushOutbox() {
+      const run = async () => {
+        const cfg = getGoogleSheetsConfig();
+        const written = [];
+        if (!gsAccessToken || !cfg.spreadsheetId) {
+          return { ok: false, written, pending: gsLoadOutbox().length, error: 'Not signed in to Google Sheets' };
+        }
+        gsWritesInFlight++;
+        try {
+          if (gsLoadOutbox().length > 0) {
+            try {
+              await gsEnsureColumnMap();
+            } catch (err) {
+              gsLastReportedError = err.message;
+              gsNextRetryAt = Date.now() + gsRetryDelayMs;
+              gsUpdatePendingIndicator();
+              return { ok: false, written, pending: gsLoadOutbox().length, error: err.message };
+            }
+          }
+          for (;;) {
+            const ops = gsLoadOutbox();
+            if (ops.length === 0) break;
+            const op = ops[0];
+            gsInFlightOpTs = op.ts;
+            try {
+              const result = await gsExecuteOp(op);
+              written.push({ type: op.type, from: Number(op.serialNo), serialNo: result.serialNo });
+              const rest = gsLoadOutbox();
+              const idx = rest.findIndex(o => o.ts === op.ts && o.type === op.type);
+              if (idx !== -1) rest.splice(idx, 1);
+              // A change queued while this row was being created now edits that row.
+              rest.forEach(o => { if (Number(o.serialNo) === Number(result.serialNo)) o.isNew = false; });
+              gsSaveOutbox(rest);
+            } catch (err) {
+              const rest = gsLoadOutbox();
+              const idx = rest.findIndex(o => o.ts === op.ts && o.type === op.type);
+              if (idx !== -1) {
+                rest[idx] = { ...rest[idx], attempts: (rest[idx].attempts || 0) + 1, lastError: err.message };
+                gsSaveOutbox(rest);
+              }
+              gsNextRetryAt = Date.now() + gsRetryDelayMs;
+              gsRetryDelayMs = Math.min(gsRetryDelayMs * 2, 60000);
+              gsLastReportedError = err.message;
+              gsUpdatePendingIndicator();
+              return { ok: false, written, pending: gsLoadOutbox().length, error: err.message };
+            }
+          }
+          gsRetryDelayMs = 5000;
+          gsNextRetryAt = 0;
+          gsLastReportedError = '';
+          return { ok: true, written, pending: 0, error: '' };
+        } finally {
+          gsInFlightOpTs = null;
+          gsWritesInFlight--;
+          gsWriteEpoch++;
+        }
+      };
+      const p = gsWriteChain.then(run, run);
+      gsWriteChain = p.catch(() => {});
+      return p;
+    }
+
+    function gsCanWrite() {
+      const cfg = getGoogleSheetsConfig();
+      return !!(gsAccessToken && cfg.spreadsheetId && !cfg.publicReadOnly);
     }
 
     async function formatGoogleSheetDateColumn(spreadsheetId, sheetName, endRowIndex) {
@@ -3966,8 +4321,23 @@
       gsAutoPullTimer = setInterval(() => {
         const cfg = getGoogleSheetsConfig();
         if ((!gsAccessToken && !cfg.publicReadOnly) || !cfg.spreadsheetId || cfg.autoSync === false) return;
+        if (gsWritesInFlight > 0) return;
         const activeTag = document.activeElement?.tagName;
         if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+        const pending = gsLoadOutbox().length;
+        if (pending > 0 && gsCanWrite()) {
+          if (Date.now() < gsNextRetryAt) return;
+          const prevError = gsLastReportedError;
+          gsFlushOutbox().then(result => {
+            if (result.ok && result.written.length) {
+              showToast(`Wrote ${result.written.length} pending change(s) to Google Sheet`);
+            } else if (!result.ok && result.error !== prevError) {
+              showToast(`Google Sheet write still failing (${result.pending} pending): ${result.error}`, 'error');
+            }
+            return pullFromGoogleSheet(true);
+          });
+          return;
+        }
         pullFromGoogleSheet(true);
       }, 5000);
     }
@@ -4415,6 +4785,7 @@
       renderAll();
       trySilentGoogleReconnect();
       startGoogleSheetsAutoPull();
+      gsUpdatePendingIndicator();
 
       document.getElementById('receipt-form').addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
