@@ -1720,6 +1720,8 @@
     let gsAutoPullTimer = null;
     let isGsSyncing = false;
     let hasInitialPulledFromSheet = false;
+    let gsCachedSheetId = null;
+    let gsCachedSheetName = '';
 
     let gsColumnMap = {
       serialNo: 0,
@@ -3584,13 +3586,64 @@
             body: JSON.stringify({ values })
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          await formatGoogleSheetDateColumn(cfg.spreadsheetId, cfg.sheetName || 'Receipts', values.length + 1);
         }
-        if (!silent) showToast(`Wrote ${values.length} rows to ${cfg.sheetName}!`);
+        if (!silent) showToast(`Wrote ${values.length} rows to ${cfg.sheetName} (dd-mm-yyyy)!`);
       } catch (err) {
         if (!silent) showToast(`Write failed: ${err.message}`, 'error');
       } finally {
         isGsSyncing = false;
       }
+    }
+
+    async function formatGoogleSheetDateColumn(spreadsheetId, sheetName, endRowIndex) {
+      try {
+        if (gsCachedSheetId === null || gsCachedSheetName !== sheetName) {
+          const metaRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets(properties(sheetId,title))`, {
+            headers: { Authorization: `Bearer ${gsAccessToken}` }
+          });
+          if (!metaRes.ok) return;
+          const meta = await metaRes.json();
+          const targetSheet = (meta.sheets || []).find(s => s.properties?.title === sheetName);
+          if (!targetSheet) return;
+          gsCachedSheetId = targetSheet.properties.sheetId;
+          gsCachedSheetName = sheetName;
+        }
+
+        const dateColIdx = Number.isInteger(gsColumnMap.date) ? gsColumnMap.date : 2;
+        await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${gsAccessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            requests: [
+              {
+                repeatCell: {
+                  range: {
+                    sheetId: gsCachedSheetId,
+                    startRowIndex: 1,
+                    endRowIndex: Math.max(2, endRowIndex),
+                    startColumnIndex: dateColIdx,
+                    endColumnIndex: dateColIdx + 1
+                  },
+                  cell: {
+                    userEnteredFormat: {
+                      numberFormat: {
+                        type: 'DATE',
+                        pattern: 'dd-mm-yyyy'
+                      }
+                    }
+                  },
+                  fields: 'userEnteredFormat.numberFormat'
+                }
+              }
+            ]
+          })
+        });
+      } catch (e) {}
     }
 
     function startGoogleSheetsAutoPull() {
