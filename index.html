@@ -186,21 +186,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label for="receipt-no" class="block text-xs font-semibold text-slate-700">
-                  Receipt No
+                <label for="receipt-date" class="block text-xs font-semibold text-slate-700">
+                  Date <span class="text-red-600">*</span>
                 </label>
-                <span class="text-[11px] text-slate-400">Book / Ref #</span>
+                <span class="text-[11px] font-mono text-slate-400">DD-MM-YYYY</span>
               </div>
-              <input type="text" id="receipt-no" placeholder="e.g. 251 or Online"
-                class="w-full min-h-[42px] px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slatex-900 placeholder-slate-400 focus:outline-none focus:border-brand-700 focus:ring-3 focus:ring-brand-700/15 transition tabular-nums" />
-            </div>
-
-            <div>
-              <label for="receipt-date" class="block text-xs font-semibold text-slate-700 mb-1">
-                Date <span class="text-red-600">*</span>
-              </label>
-              <input type="date" id="receipt-date" required
-                class="w-full min-h-[42px] px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slatex-900 focus:outline-none focus:border-brand-700 focus:ring-3 focus:ring-brand-700/15 transition tabular-nums" />
+              <div class="relative flex items-center">
+                <input type="text" id="receipt-date" required maxlength="10" inputmode="numeric" placeholder="DD-MM-YYYY"
+                  oninput="formatDateInputDDMMYYYY(this)" onblur="normalizeReceiptDateInput()"
+                  class="w-full min-h-[42px] pl-3 pr-10 py-2 rounded-lg bg-white border border-slate-300 text-sm font-mono text-slatex-900 placeholder-slate-400 focus:outline-none focus:border-brand-700 focus:ring-3 focus:ring-brand-700/15 transition tabular-nums" />
+                <input type="date" id="receipt-date-picker" tabindex="-1" aria-hidden="true"
+                  onchange="syncDateFromNativePicker(this.value)"
+                  class="sr-only" />
+                <button type="button" onclick="openNativeReceiptDatePicker()"
+                  class="absolute right-1.5 w-8 h-8 rounded-md flex items-center justify-center text-slate-500 hover:text-brand-700 hover:bg-slate-100 transition cursor-pointer"
+                  title="Pick date from calendar">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1766,6 +1771,60 @@
       return `${y}-${m}-${d}`;
     }
 
+    function getTodayDisplayDate() {
+      return toDisplayDate(getTodayISO());
+    }
+
+    function formatDateInputDDMMYYYY(input) {
+      const digits = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 4) {
+        formatted = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        formatted = `${digits.slice(0, 2)}-${digits.slice(2)}`;
+      }
+      input.value = formatted;
+      const iso = toISODate(formatted);
+      const picker = document.getElementById('receipt-date-picker');
+      if (picker && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        picker.value = iso;
+      }
+    }
+
+    function normalizeReceiptDateInput() {
+      const input = document.getElementById('receipt-date');
+      const picker = document.getElementById('receipt-date-picker');
+      if (!input) return;
+      const iso = toISODate(input.value);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        input.value = toDisplayDate(iso);
+        if (picker) picker.value = iso;
+      } else if (!input.value.trim()) {
+        const todayIso = getTodayISO();
+        input.value = toDisplayDate(todayIso);
+        if (picker) picker.value = todayIso;
+      }
+    }
+
+    function syncDateFromNativePicker(isoVal) {
+      if (!isoVal) return;
+      const input = document.getElementById('receipt-date');
+      if (input) input.value = toDisplayDate(isoVal);
+    }
+
+    function openNativeReceiptDatePicker() {
+      const picker = document.getElementById('receipt-date-picker');
+      const input = document.getElementById('receipt-date');
+      if (!picker) return;
+      const currentIso = toISODate(input?.value || '') || getTodayISO();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(currentIso)) picker.value = currentIso;
+      if (typeof picker.showPicker === 'function') {
+        picker.showPicker();
+      } else {
+        picker.click();
+      }
+    }
+
     function getReceiptBookNumber(receiptNo) {
       const digits = String(receiptNo || '').replace(/\D/g, '');
       if (!digits) return null;
@@ -2231,7 +2290,11 @@
     function clearReceiptForm() {
       document.getElementById('edit-serial-no').value = '';
       document.getElementById('receipt-no').value = '';
-      document.getElementById('receipt-date').value = getTodayISO();
+      const todayIso = getTodayISO();
+      document.getElementById('receipt-date').value = toDisplayDate(todayIso);
+      if (document.getElementById('receipt-date-picker')) {
+        document.getElementById('receipt-date-picker').value = todayIso;
+      }
       document.getElementById('donor-name').value = '';
       document.getElementById('care-of').value = '';
       document.getElementById('donor-address').value = '';
@@ -2286,7 +2349,8 @@
 
       const editSerial = parseInt(document.getElementById('edit-serial-no').value, 10);
       const receiptNo = document.getElementById('receipt-no').value.trim();
-      const date = document.getElementById('receipt-date').value || getTodayISO();
+      const rawDateInput = document.getElementById('receipt-date').value.trim();
+      const date = (/^\d{4}-\d{2}-\d{2}$/.test(toISODate(rawDateInput)) ? toISODate(rawDateInput) : '') || getTodayISO();
       const careOf = document.getElementById('care-of').value.trim();
       const address = document.getElementById('donor-address').value.trim();
       const reference = document.getElementById('receipt-reference').value.trim();
@@ -2360,7 +2424,11 @@
       switchTab('receipts');
       document.getElementById('edit-serial-no').value = item.serialNo;
       document.getElementById('receipt-no').value = item.receiptNo || '';
-      document.getElementById('receipt-date').value = item.date || getTodayISO();
+      const itemIsoDate = toISODate(item.date) || getTodayISO();
+      document.getElementById('receipt-date').value = toDisplayDate(itemIsoDate);
+      if (document.getElementById('receipt-date-picker')) {
+        document.getElementById('receipt-date-picker').value = itemIsoDate;
+      }
       document.getElementById('donor-name').value = item.donorName || '';
       document.getElementById('care-of').value = item.careOf || '';
       document.getElementById('donor-address').value = item.address || '';
@@ -3958,7 +4026,11 @@
 
     function initApp() {
       loadReceipts();
-      document.getElementById('receipt-date').value = getTodayISO();
+      const todayIso = getTodayISO();
+      document.getElementById('receipt-date').value = toDisplayDate(todayIso);
+      if (document.getElementById('receipt-date-picker')) {
+        document.getElementById('receipt-date-picker').value = todayIso;
+      }
       updateGoogleSheetsUIStatus();
       updateWhatsAppSetupBadge();
       renderAll();
