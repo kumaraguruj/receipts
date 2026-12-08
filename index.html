@@ -1282,6 +1282,9 @@
           <input type="checkbox" id="gs-auto-sync-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600 cursor-pointer" />
           <span class="font-medium text-slate-700">Auto-pull latest rows every 5 seconds (pushes on "Add to sheet" &amp; Delete)</span>
         </label>
+
+        <!-- Live OAuth & Sheets API Diagnostic Banner -->
+        <div id="gs-connect-diagnostic" class="hidden p-2.5 rounded-lg font-mono text-[11px] leading-relaxed break-words"></div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
@@ -3323,12 +3326,51 @@
     // =========================================================================
     // 10. DIRECT GOOGLE SHEETS API v4 OAUTH SYNC (PULL-BEFORE-PUSH & 5s POLL)
     // =========================================================================
+    const GS_SESSION_TOKEN_KEY = 'sass_gs_session_token_v1';
+
     function getGoogleSheetsConfig() {
       try {
         const raw = localStorage.getItem(GS_CONFIG_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
       return { spreadsheetId: '', sheetName: 'Receipts', clientId: '', autoSync: true };
+    }
+
+    function saveSessionOAuthToken(token, expiresInSec = 3500) {
+      gsAccessToken = token;
+      try {
+        sessionStorage.setItem(GS_SESSION_TOKEN_KEY, JSON.stringify({
+          token,
+          expiresAt: Date.now() + (Number(expiresInSec) || 3500) * 1000
+        }));
+      } catch (e) {}
+    }
+
+    function restoreSessionOAuthToken() {
+      try {
+        const raw = sessionStorage.getItem(GS_SESSION_TOKEN_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.token && parsed.expiresAt > Date.now() + 30000) {
+          gsAccessToken = parsed.token;
+          return parsed.token;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function showGsDiagnostic(message, type = 'info') {
+      const box = document.getElementById('gs-connect-diagnostic');
+      if (!box) return;
+      box.classList.remove('hidden');
+      if (type === 'error') {
+        box.className = 'p-2.5 rounded-lg font-mono text-[11px] leading-relaxed break-words bg-red-50 text-red-800 border border-red-200';
+      } else if (type === 'success') {
+        box.className = 'p-2.5 rounded-lg font-mono text-[11px] leading-relaxed break-words bg-emerald-50 text-emerald-800 border border-emerald-200';
+      } else {
+        box.className = 'p-2.5 rounded-lg font-mono text-[11px] leading-relaxed break-words bg-slate-100 text-slate-700 border border-slate-200';
+      }
+      box.textContent = message;
     }
 
     function extractSpreadsheetId(input) {
@@ -3354,6 +3396,15 @@
         warnEl.classList.add('hidden');
       }
 
+      const diagBox = document.getElementById('gs-connect-diagnostic');
+      if (diagBox) {
+        if (gsAccessToken && cfg.spreadsheetId) {
+          showGsDiagnostic(`Connected to Spreadsheet ID: ${cfg.spreadsheetId} (Tab: ${cfg.sheetName || 'Receipts'})`, 'success');
+        } else {
+          diagBox.classList.add('hidden');
+        }
+      }
+
       document.getElementById('sheets-connect-modal').classList.remove('hidden');
     }
 
@@ -3368,6 +3419,7 @@
     function disconnectGoogleSheet() {
       gsAccessToken = null;
       hasInitialPulledFromSheet = false;
+      try { sessionStorage.removeItem(GS_SESSION_TOKEN_KEY); } catch (e) {}
       localStorage.removeItem(GS_CONFIG_KEY);
       updateGoogleSheetsUIStatus();
       closeSheetsConnectModal();
@@ -3409,6 +3461,40 @@
       if (rangeEl) rangeEl.textContent = `${cfg.sheetName || 'Receipts'}!A2:L`;
     }
 
+    function initGoogleTokenClient(clientId, onSuccessCallback) {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        return null;
+      }
+      return google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        error_callback: (err) => {
+          const msg = err?.message || err?.type || 'Popup closed or OAuth origin blocked';
+          showGsDiagnostic(`Google OAuth Error: ${msg}. Verify "${window.location.origin}" is added under Authorized JavaScript origins in Google Cloud Console.`, 'error');
+          showToast(`OAuth Error: ${msg}`, 'error');
+        },
+        callback: async (tokenResponse) => {
+          if (tokenResponse && tokenResponse.error) {
+            const errDesc = tokenResponse.error_description || tokenResponse.error;
+            showGsDiagnostic(`OAuth Token Error: ${errDesc}`, 'error');
+            showToast(`OAuth Error: ${errDesc}`, 'error');
+            return;
+          }
+          if (tokenResponse && tokenResponse.access_token) {
+            saveSessionOAuthToken(tokenResponse.access_token, tokenResponse.expires_in);
+            hasInitialPulledFromSheet = false;
+            updateGoogleSheetsUIStatus();
+            if (typeof onSuccessCallback === 'function') {
+              await onSuccessCallback(tokenResponse.access_token);
+            }
+          } else {
+            showGsDiagnostic('Google OAuth did not return an access token.', 'error');
+            showToast('Google OAuth authorization failed.', 'error');
+          }
+        }
+      });
+    }
+
     function saveAndAuthorizeGoogleSheet() {
       const spreadsheetId = extractSpreadsheetId(document.getElementById('gs-spreadsheet-input').value);
       const sheetName = document.getElementById('gs-tab-name-input').value.trim() || 'Receipts';
@@ -3416,6 +3502,7 @@
       const autoSync = document.getElementById('gs-auto-sync-checkbox').checked;
 
       if (!spreadsheetId || !clientId) {
+        showGsDiagnostic('Please enter both Google Sheet ID/URL and OAuth Client ID.', 'error');
         showToast('Please enter both Google Sheet ID/URL and OAuth Client ID.', 'error');
         return;
       }
@@ -3424,28 +3511,47 @@
       updateGoogleSheetsUIStatus();
 
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showGsDiagnostic('Google Identity Services script is still loading or blocked by an ad-blocker. Refresh and try again.', 'error');
         showToast('Google Identity Services script still loading. Try again in a moment.', 'error');
         return;
       }
 
-      gsTokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/spreadsheets',
-        callback: async (tokenResponse) => {
-          if (tokenResponse && tokenResponse.access_token) {
-            gsAccessToken = tokenResponse.access_token;
-            hasInitialPulledFromSheet = false;
-            updateGoogleSheetsUIStatus();
-            closeSheetsConnectModal();
-            showToast('Authorized! Pulling latest data from Google Sheet first...');
-            await pullFromGoogleSheet(false);
-          } else {
-            showToast('Google OAuth authorization failed.', 'error');
-          }
+      showGsDiagnostic('Opening Google Sign-In popup...', 'info');
+      gsTokenClient = initGoogleTokenClient(clientId, async () => {
+        showGsDiagnostic('Token received! Verifying access to Google Sheet & pulling rows...', 'info');
+        const ok = await pullFromGoogleSheet(false);
+        if (ok) {
+          closeSheetsConnectModal();
         }
       });
 
-      gsTokenClient.requestAccessToken({ prompt: 'consent' });
+      gsTokenClient.requestAccessToken({ prompt: '' });
+    }
+
+    function trySilentGoogleReconnect() {
+      const cfg = getGoogleSheetsConfig();
+      if (!cfg.spreadsheetId || !cfg.clientId) return;
+      const existingToken = restoreSessionOAuthToken();
+      if (existingToken) {
+        updateGoogleSheetsUIStatus();
+        pullFromGoogleSheet(true);
+        return;
+      }
+      let attempts = 0;
+      const waitGsi = setInterval(() => {
+        attempts++;
+        if (window.google && google.accounts && google.accounts.oauth2) {
+          clearInterval(waitGsi);
+          gsTokenClient = initGoogleTokenClient(cfg.clientId, async () => {
+            await pullFromGoogleSheet(true);
+          });
+          try {
+            gsTokenClient.requestAccessToken({ prompt: 'none' });
+          } catch (e) {}
+        } else if (attempts > 20) {
+          clearInterval(waitGsi);
+        }
+      }, 400);
     }
 
     function detectColumnMapFromHeaders(headerRow) {
@@ -3477,16 +3583,45 @@
       isGsSyncing = true;
 
       try {
-        const range = encodeURIComponent(`${cfg.sheetName || 'Receipts'}!A1:L`);
-        const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
+        let activeTabName = cfg.sheetName || 'Receipts';
+        let range = encodeURIComponent(`${activeTabName}!A1:L`);
+        let res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
           headers: { Authorization: `Bearer ${gsAccessToken}` }
         });
+
+        // If tab name "Receipts" doesn't exist, auto-discover actual sheet tab names
+        if (res.status === 400) {
+          const metaRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}?fields=sheets(properties(sheetId,title))`, {
+            headers: { Authorization: `Bearer ${gsAccessToken}` }
+          });
+          if (metaRes.ok) {
+            const meta = await metaRes.json();
+            const availableTabs = (meta.sheets || []).map(s => s.properties?.title).filter(Boolean);
+            const matchedTab = availableTabs.find(t => t.toLowerCase().includes('receipt')) || availableTabs[0];
+            if (matchedTab && matchedTab !== activeTabName) {
+              activeTabName = matchedTab;
+              localStorage.setItem(GS_CONFIG_KEY, JSON.stringify({ ...cfg, sheetName: activeTabName }));
+              updateGoogleSheetsUIStatus();
+              range = encodeURIComponent(`${activeTabName}!A1:L`);
+              res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
+                headers: { Authorization: `Bearer ${gsAccessToken}` }
+              });
+            }
+          }
+        }
+
         if (!res.ok) {
+          let apiErrMsg = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error?.message) apiErrMsg = errJson.error.message;
+          } catch (e) {}
           if (res.status === 401) {
             gsAccessToken = null;
+            try { sessionStorage.removeItem(GS_SESSION_TOKEN_KEY); } catch (e) {}
             updateGoogleSheetsUIStatus();
           }
-          throw new Error(`HTTP ${res.status}`);
+          throw new Error(apiErrMsg);
         }
         const data = await res.json();
         const rows = data.values || [];
@@ -3524,10 +3659,18 @@
           renderAll();
         }
         hasInitialPulledFromSheet = true;
-        if (!silent) showToast(`Pulled ${parsedRows.length} rows from ${cfg.sheetName}!`);
+        updateGoogleSheetsUIStatus();
+        if (!silent) {
+          showGsDiagnostic(`Connected! Loaded ${parsedRows.length} rows from "${activeTabName}".`, 'success');
+          showToast(`Connected & pulled ${parsedRows.length} rows from ${activeTabName}!`);
+        }
         return true;
       } catch (err) {
-        if (!silent) showToast(`Read failed: ${err.message}`, 'error');
+        updateGoogleSheetsUIStatus();
+        if (!silent) {
+          showGsDiagnostic(`Google Sheets API Error: ${err.message}`, 'error');
+          showToast(`Sheets Error: ${err.message}`, 'error');
+        }
         return false;
       } finally {
         isGsSyncing = false;
@@ -4098,6 +4241,7 @@
       updateGoogleSheetsUIStatus();
       updateWhatsAppSetupBadge();
       renderAll();
+      trySilentGoogleReconnect();
       startGoogleSheetsAutoPull();
 
       document.getElementById('receipt-form').addEventListener('keydown', (e) => {
