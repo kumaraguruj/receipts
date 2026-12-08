@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E1B4B" />
   <title>Receipts 2026 — Sri Ayyappa Swami Seva Sangam</title>
   <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,13 +27,16 @@
           },
           colors: {
             brand: {
-              50: '#EFF6FF',
-              100: '#DBEAFE',
-              500: '#2563EB',
-              600: '#1D4ED8',
-              700: '#1E40AF',
-              800: '#1B365D',
-              900: '#0F2342'
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              200: '#C7D2FE',
+              300: '#A5B4FC',
+              400: '#818CF8',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+              800: '#312E81',
+              900: '#1E1B4B'
             },
             slatex: {
               900: '#0F172A',
@@ -80,12 +84,93 @@
     main, section, .grid > div {
       min-width: 0;
     }
+
+    /* ===== New look (2026-12 UI pass) ===== */
+    html, body { background-color: #F5F6FB; }
+    body {
+      background-image: radial-gradient(1100px 380px at 50% -120px, rgba(199,210,254,.55), transparent 70%);
+      background-repeat: no-repeat;
+    }
+    .app-header {
+      background: linear-gradient(120deg, #1E1B4B 0%, #2A2670 55%, #3B2F8F 100%);
+      position: sticky;
+    }
+    .app-header::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+      background: linear-gradient(90deg, #F59E0B, #F97316 45%, #F59E0B);
+    }
+    main .rounded-xl.border {
+      border-radius: 1rem;
+      border-color: rgba(226,232,240,.85);
+      box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 20px -10px rgba(30,27,75,.18);
+    }
+    main section > div:first-child.border-b,
+    main .rounded-xl.border > div:first-child.border-b { background-color: rgba(248,250,252,.6); }
+    :focus-visible { outline: 2px solid #6366F1; outline-offset: 2px; }
+    input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
+    button { transition: transform .08s ease, background-color .15s ease, color .15s ease; }
+    button:active:not(:disabled) { transform: scale(.98); }
+
+    /* Mobile bottom nav: icons, safe area */
+    .mobile-nav { padding-bottom: calc(.375rem + env(safe-area-inset-bottom, 0px)); backdrop-filter: saturate(1.4) blur(10px); background-color: rgba(255,255,255,.92); }
+    .mobile-nav .nav-tab svg { width: 20px; height: 20px; margin-bottom: 2px; }
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !important; }
+      /* 16px stops iOS Safari zooming into fields on focus */
+      input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea { font-size: 16px !important; }
+    }
+
+    /* Executive Dashboard on phones */
+    @media (max-width: 639px) {
+      .dash-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dash-filters > select:first-child,
+      .dash-filters > button[onclick^="downloadDashboard"],
+      .dash-filters > #dash-reset-filter-btn { grid-column: 1 / -1; }
+      .dash-filters > button { white-space: normal; }
+      .dash-kpis > div { padding: .8rem .85rem; }
+      .dash-kpis > div > div:first-child > div:first-child { flex-wrap: wrap; gap: .25rem .4rem; }
+      .dash-kpis > div > div:first-child > div:first-child > span:first-child { font-size: 10px; }
+      .dash-kpis p[id^="kpi-"] { font-size: 1.35rem; line-height: 1.75rem; margin-top: .35rem; overflow-wrap: anywhere; }
+      .dash-kpis > div > div:last-child { flex-direction: column; align-items: flex-start; gap: .15rem; font-size: 11px; }
+    }
+    /* Dashboard tables scroll sideways on small screens: keep the first column pinned */
+    @media (max-width: 1023px) {
+      #view-dashboard table th:first-child,
+      #view-dashboard table td:first-child { position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 1px 0 0 #E2E8F0; }
+      #view-dashboard table thead th:first-child,
+      #view-dashboard table tfoot td:first-child { background: #F8FAFC; z-index: 3; }
+    }
+
+    /* Wide tables become stacked cards on phones (labels filled by initResponsiveTables) */
+    @media (max-width: 639px) {
+      .rt-wrap { max-height: none !important; overflow: visible !important; }
+      table.rt { min-width: 0 !important; display: block; width: 100%; }
+      table.rt thead { display: none; }
+      table.rt tbody, table.rt tfoot { display: block; width: 100%; position: static !important; }
+      table.rt tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem 1rem; padding: .9rem 1rem; }
+      table.rt td { display: block; padding: 0 !important; text-align: left !important; min-width: 0; overflow-wrap: anywhere; white-space: normal !important; }
+      table.rt td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: 1px;
+        font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #94A3B8;
+      }
+      table.rt td.rt-empty { display: none; }
+      table.rt td[colspan], table.rt td.rt-full { grid-column: 1 / -1; }
+      table.rt td.rt-actions { grid-column: 1 / -1; text-align: right !important; }
+      table.rt td.rt-actions::before { display: none; }
+      table.rt td.rt-actions > * { justify-content: flex-end; }
+      /* Requirements: compact 4-up numbers */
+      table.rt.rt-dense tr { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem .75rem; padding: .75rem 1rem; }
+      table.rt.rt-dense td:first-child { display: none; }
+      table.rt.rt-dense td.rt-status { grid-column: span 2; align-self: center; }
+      table.rt.rt-dense td.rt-status::before { display: none; }
+      table.rt.rt-dense td.rt-actions { grid-column: span 2; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-28 md:pb-10 selection:bg-brand-100 selection:text-brand-900">
 
   <!-- Top App Bar -->
-  <header class="sticky top-0 z-30 bg-brand-900 text-white shadow-xs">
+  <header class="app-header sticky top-0 z-30 bg-brand-900 text-white shadow-md">
     <!-- Top Branding Row -->
     <div class="border-b border-white/10">
       <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -99,7 +184,7 @@
                 Receipts 2026
               </span>
             </div>
-            <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate sm:whitespace-normal">
+            <p class="hidden sm:block text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate sm:whitespace-normal">
               Workbook Sync &middot; <span class="font-mono text-slate-200">Receipts</span>, <span class="font-mono text-slate-200">Requirements</span>, <span class="font-mono text-slate-200">Dashboard</span> &amp; <span class="font-mono text-slate-200">Careoff</span>
             </p>
           </div>
@@ -131,7 +216,7 @@
     </div>
 
     <!-- Navigation Menu Bar -->
-    <div class="bg-brand-800/95 border-b border-brand-800">
+    <div class="hidden md:block bg-black/10 border-t border-white/10">
       <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2 overflow-x-auto no-scrollbar">
         <nav class="flex items-center gap-1.5 min-w-max" aria-label="Main Tabs">
           <button type="button" data-tab="receipts" onclick="switchTab('receipts')" class="nav-tab min-h-[38px] px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-brand-900 shadow-xs">
@@ -381,9 +466,9 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 w-full sm:w-auto sm:shrink-0">
                 <input type="number" id="material-qty-input" min="0.1" step="any" inputmode="decimal" placeholder="Qty"
-                  class="flex-1 sm:w-24 min-h-[42px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs sm:text-sm text-slatex-900 focus:outline-none focus:border-brand-700 tabular-nums" />
+                  class="flex-1 min-w-0 sm:w-24 sm:flex-none min-h-[42px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs sm:text-sm text-slatex-900 focus:outline-none focus:border-brand-700 tabular-nums" />
                 <span id="material-unit-badge" class="min-w-[44px] min-h-[42px] flex items-center justify-center text-xs font-mono font-semibold text-slate-500 bg-slate-100 px-2 py-2 rounded-lg border border-slate-200">
                   unit
                 </span>
@@ -635,7 +720,7 @@
           <p class="text-xs text-slate-500">Live aggregation of <code class="font-mono">Receipts</code>, <code class="font-mono">Careoff</code> &amp; <code class="font-mono">Requirements (180)</code></p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+        <div class="dash-filters grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
           <select id="dash-filter-careoff" onchange="renderDashboardView()"
             class="w-full lg:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:bg-white focus:border-brand-700">
             <option value="ALL">All Careoffs</option>
@@ -676,7 +761,7 @@
       </div>
 
       <!-- Compact Top KPI Strip -->
-      <section aria-label="Key Financial Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <section aria-label="Key Financial Summary" class="dash-kpis grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between">
@@ -761,7 +846,7 @@
       </div>
 
       <!-- Main Analytics Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:items-start">
         <div class="lg:col-span-4 space-y-4 sm:space-y-6 min-w-0">
           <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
@@ -853,7 +938,7 @@
       </div>
 
       <!-- Pivot Matrix & Item Fulfillment -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:items-start">
         <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1124,20 +1209,25 @@
   </main>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg grid grid-cols-5 py-1.5 px-1 gap-1" aria-label="Mobile Navigation">
+  <nav class="mobile-nav md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-6px_20px_-12px_rgba(30,27,75,.35)] grid grid-cols-5 pt-1.5 px-1 gap-1" aria-label="Mobile Navigation">
     <button type="button" data-tab="receipts" onclick="switchTab('receipts')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-brand-800 font-semibold text-[10px] cursor-pointer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       <span>Entry</span>
     </button>
     <button type="button" data-tab="all-receipts" onclick="switchTab('all-receipts')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
       <span>All Rcpts</span>
     </button>
     <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
       <span>Dashboard</span>
     </button>
     <button type="button" data-tab="requirements" onclick="switchTab('requirements')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
       <span>Items (180)</span>
     </button>
     <button type="button" data-tab="export" onclick="switchTab('export')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8"/><path d="M21 4v5h-5M3 20v-5h5"/></svg>
       <span>Sync</span>
     </button>
   </nav>
@@ -4618,6 +4708,45 @@
     }
 
     document.addEventListener('DOMContentLoaded', initApp);
+  
+    // =========================================================================
+    // RESPONSIVE TABLES: label cells so CSS can stack rows as cards on phones
+    // =========================================================================
+    function labelResponsiveTable(table) {
+      const heads = Array.from(table.querySelectorAll('thead th')).map(th =>
+        th.textContent.replace(/^\s*[A-L]\s*·\s*/, '').replace(/\s+/g, ' ').trim());
+      table.querySelectorAll('tbody tr, tfoot tr').forEach(tr => {
+        let col = 0;
+        Array.from(tr.children).forEach(td => {
+          const span = Number(td.getAttribute('colspan')) || 1;
+          const label = heads[col] || '';
+          if (span === 1 && label) td.setAttribute('data-label', label); else td.removeAttribute('data-label');
+          const text = td.textContent.trim();
+          td.classList.toggle('rt-empty', span === 1 && (text === '' || text === '—'));
+          td.classList.toggle('rt-actions', /^(actions|quick donate)$/i.test(label));
+          td.classList.toggle('rt-status', /^status$/i.test(label));
+          td.classList.toggle('rt-full', /donor|address|reference|materials|item|careoff\(s\)/i.test(label));
+          col += span;
+        });
+      });
+    }
+
+    function initResponsiveTables() {
+      ['register-table-body', 'all-receipts-table-body', 'requirements-table-body']
+        .forEach(id => {
+          const tbody = document.getElementById(id);
+          const table = tbody && tbody.closest('table');
+          if (!table || table.classList.contains('rt')) return;
+          table.classList.add('rt');
+          if (id === 'requirements-table-body') table.classList.add('rt-dense');
+          if (table.parentElement) table.parentElement.classList.add('rt-wrap');
+          labelResponsiveTable(table);
+          const obs = new MutationObserver(() => labelResponsiveTable(table));
+          table.querySelectorAll('tbody, tfoot').forEach(sec => obs.observe(sec, { childList: true }));
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initResponsiveTables);
+    else initResponsiveTables();
   </script>
 </body>
 </html>
