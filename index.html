@@ -1044,10 +1044,6 @@
               class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
               Configure &amp; Sign In
             </button>
-            <button type="button" onclick="pullFromGoogleSheet(false)"
-              class="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
-              &#8635; Read from Sheet
-            </button>
           </div>
         </div>
 
@@ -1064,45 +1060,6 @@
             <span class="font-bold text-slatex-900 block">3. Read &amp; Push Policy</span>
             <span id="sync-summary-autosync" class="font-mono text-slate-600 mt-1 block">Pulls every 5s &middot; Pushes on "Add to sheet" &amp; Delete</span>
           </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-          <div class="min-w-0">
-            <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
-              Google Sheets Manual Backup (<code class="font-mono text-sm">Receipts!A2:L</code>)
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Copy tab-separated rows to paste directly into cell <code class="font-mono font-semibold text-slate-700">A2</code> of your Google Sheet, or download as CSV.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="downloadDashboardPDFReport()"
-              class="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
-              Download Dashboard PDF
-            </button>
-            <button type="button" onclick="copyAllReceiptsTSV()"
-              class="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
-              Copy All Rows (TSV)
-            </button>
-            <button type="button" onclick="downloadReceiptsCSV()"
-              class="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-lg bg-brand-800 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer whitespace-nowrap">
-              Download CSV
-            </button>
-            <button type="button" onclick="resetToWorkbookDefaults()"
-              class="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap">
-              Reset to Initial 6 Rows
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <label for="tsv-preview-box" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-            Live Tab-Separated Output (Columns A to L)
-          </label>
-          <textarea id="tsv-preview-box" readonly rows="10"
-            class="w-full p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none"></textarea>
         </div>
       </div>
 
@@ -1152,36 +1109,6 @@
         </div>
       </div>
 
-      <!-- Google Sheets Dashboard Tab Formula Generator Card -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
-                Google Sheets <code class="font-mono text-sm">Dashboard</code> Tab Formula Template (<code class="font-mono text-sm">Dashboard!A1</code>)
-              </h2>
-              <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Auto-Calculating Formulas</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Copy and paste directly into cell <code class="font-mono font-semibold text-slate-700">A1</code> of your Google Sheet's <code class="font-mono font-semibold text-slate-700">Dashboard</code> tab to create a live KPI summary, Mode breakdown, and Careoff wise table using native <code class="font-mono">SUMIF</code>, <code class="font-mono">SUMIFS</code> &amp; <code class="font-mono">COUNTIF</code> formulas.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="copyGoogleSheetsDashboardFormulas()"
-              class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
-              Copy Dashboard Formulas (Paste in A1)
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <label for="dashboard-formulas-preview-box" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-            Live Google Sheets Formula Grid (KPIs + Mode Table + 24 Careoff Matrix)
-          </label>
-          <textarea id="dashboard-formulas-preview-box" readonly rows="12"
-            class="w-full p-3 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs leading-relaxed focus:outline-none"></textarea>
-        </div>
-      </div>
     </div>
 
   </main>
