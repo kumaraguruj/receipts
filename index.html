@@ -248,8 +248,8 @@
     <div id="view-receipts" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
 
       <!-- Left / Top Column: Fast Receipt Entry Form (5 cols on Desktop) -->
-      <section class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden min-w-0">
-        <div class="px-4 py-3.5 sm:px-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+      <section class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-xs min-w-0">
+        <div class="px-4 py-3.5 sm:px-5 border-b border-slate-200 bg-slate-50/70 rounded-t-[1rem] flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span id="form-mode-indicator" class="w-2.5 h-2.5 rounded-full bg-brand-600 shrink-0"></span>
             <h2 id="form-heading" class="font-display font-bold text-sm sm:text-base text-slatex-900 truncate">
@@ -2048,9 +2048,11 @@
         filterMaterialDropdownOptions();
         setTimeout(() => {
           if (searchInput) {
-            searchInput.focus();
+            searchInput.focus({ preventScroll: true });
             searchInput.select();
           }
+          // keep the whole list on screen (it can open near the bottom of the page)
+          menu.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }, 10);
       }
     }
