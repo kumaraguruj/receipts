@@ -229,7 +229,7 @@
             Executive Dashboard
           </button>
           <button type="button" data-tab="requirements" onclick="switchTab('requirements')" class="nav-tab min-h-[38px] px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-200 hover:text-white hover:bg-white/10">
-            Requirements (180)
+            Requirements (<span class="req-count">96</span>)
           </button>
           <button type="button" data-tab="export" onclick="switchTab('export')" class="nav-tab min-h-[38px] px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-200 hover:text-white hover:bg-white/10">
             Sheet Sync / Export
@@ -428,7 +428,7 @@
               <label for="material-dropdown-trigger" class="block text-xs font-semibold text-slate-700">
                 Materials (Optional &mdash; Annadhanam / Pooja)
               </label>
-              <span id="material-filter-count" class="text-[11px] text-slate-400">180 items</span>
+              <span id="material-filter-count" class="text-[11px] text-slate-400"><span class="req-count">96</span> items</span>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2">
@@ -438,7 +438,7 @@
                 <button type="button" id="material-dropdown-trigger" onclick="toggleMaterialDropdown()"
                   aria-haspopup="listbox" aria-expanded="false"
                   class="w-full min-h-[42px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-slate-400 text-xs sm:text-sm text-left flex items-center justify-between gap-2 focus:outline-none focus:border-brand-700 focus:ring-3 focus:ring-brand-700/15 transition cursor-pointer">
-                  <span id="material-dropdown-label" class="truncate text-slate-500">Choose item (180 catalog)...</span>
+                  <span id="material-dropdown-label" class="truncate text-slate-500">Choose item (<span class="req-count">96</span> catalog)...</span>
                   <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" id="material-dropdown-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                   </svg>
@@ -718,7 +718,7 @@
           <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900 mt-1">
             Sri Ayyappa Swami Seva Sangam &mdash; 2026 Sheet Dashboard
           </h2>
-          <p class="text-xs text-slate-500">Live aggregation of <code class="font-mono">Receipts</code>, <code class="font-mono">Careoff</code> &amp; <code class="font-mono">Requirements (180)</code></p>
+          <p class="text-xs text-slate-500">Live aggregation of <code class="font-mono">Receipts</code>, <code class="font-mono">Careoff</code> &amp; <code class="font-mono">Requirements (<span class="req-count">96</span>)</code></p>
         </div>
 
         <div class="dash-filters grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
@@ -810,11 +810,11 @@
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">In-Kind Items</span>
               <span id="kpi-req-pct" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">0%</span>
             </div>
-            <p id="kpi-materials-status" class="mt-2 font-display font-bold text-2xl sm:text-3xl text-amber-700 tabular-nums">0 / 180</p>
+            <p id="kpi-materials-status" class="mt-2 font-display font-bold text-2xl sm:text-3xl text-amber-700 tabular-nums">0 / <span class="req-count">96</span></p>
           </div>
           <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span id="kpi-materials-sub" class="tabular-nums">0 material contributions</span>
-            <button type="button" onclick="switchTab('requirements')" class="text-brand-700 font-semibold hover:underline cursor-pointer">View 180 &rarr;</button>
+            <button type="button" onclick="switchTab('requirements')" class="text-brand-700 font-semibold hover:underline cursor-pointer">View <span class="req-count">96</span> &rarr;</button>
           </div>
         </div>
       </section>
@@ -836,7 +836,7 @@
         <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Annadhanam &amp; Pooja Inventory (180 Items)</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Annadhanam &amp; Pooja Inventory (<span class="req-count">96</span> Items)</h3>
               <p class="text-xs text-slate-400 mt-0.5">Overall catalog fulfillment across all logged materials</p>
             </div>
             <span id="dash-req-overview-badge" class="text-xs font-mono font-semibold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 tabular-nums">0 Fulfilled</span>
@@ -986,7 +986,7 @@
                 <p class="text-[11px] text-slate-400">Active &amp; priority items from <code class="font-mono">Requirements</code></p>
               </div>
               <button type="button" onclick="switchTab('requirements')" class="text-xs font-semibold text-brand-700 hover:underline cursor-pointer">
-                All 180 &rarr;
+                All <span class="req-count">96</span> &rarr;
               </button>
             </div>
             <div id="dashboard-req-meters" class="space-y-2.5 max-h-[350px] overflow-y-auto pr-1 pt-1"></div>
@@ -1061,7 +1061,7 @@
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="font-display font-bold text-base sm:text-lg text-slatex-900">
-                Annadhanam Grocery, Vegetables, Fruits &amp; Pooja Requirements (180 Items)
+                Annadhanam Grocery, Vegetables, Fruits &amp; Pooja Requirements (<span class="req-count">96</span> Items)
               </h2>
               <span id="req-summary-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
                 0 Fulfilled
@@ -1077,7 +1077,7 @@
               class="w-full sm:w-56 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-brand-700" />
             <select id="req-status-filter" onchange="renderRequirementsTable()"
               class="w-full sm:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-700 focus:outline-none focus:bg-white focus:border-brand-700">
-              <option value="ALL">All 180 Items</option>
+              <option value="ALL">All Items</option>
               <option value="PENDING">Pending Only</option>
               <option value="PARTIAL">In Progress</option>
               <option value="FULFILLED">Fulfilled</option>
@@ -1225,7 +1225,7 @@
     </button>
     <button type="button" data-tab="requirements" onclick="switchTab('requirements')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
-      <span>Items (180)</span>
+      <span>Items (<span class="req-count">96</span>)</span>
     </button>
     <button type="button" data-tab="export" onclick="switchTab('export')" class="nav-tab min-h-[42px] flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px] cursor-pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8"/><path d="M21 4v5h-5M3 20v-5h5"/></svg>
@@ -1474,27 +1474,25 @@
     });
 
     const REQUIREMENTS_CATALOG = [
-      { id: 1, en: 'Turmeric Powder', ta: 'மஞ்சள் பொடி', required: 2.5, unit: 'kg', aliases: ['Manjal Podi'] },
+      { id: 1, en: 'Turmeric Powder', ta: 'மஞ்சள் பொடி', required: 3, unit: 'kg', aliases: ['Manjal Podi'] },
       { id: 2, en: 'Camphor', ta: 'கற்பூரம்', required: 10, unit: 'pkt', aliases: ['Karpooram'] },
       { id: 3, en: 'Matchbox', ta: 'தீப்பெட்டி', required: 2, unit: 'nos', aliases: ['Theepetti'] },
       { id: 4, en: 'Raw Rice (Pacharisi)', ta: 'பச்சரிசி', required: 350, unit: 'kg', aliases: ['Rice', 'Pacharisi', 'Ponni Rice'] },
-      { id: 5, en: 'Idli Rice', ta: 'இட்லி அரிசி', required: 35, unit: 'kg', aliases: ['Idli Arisi'] },
-      { id: 6, en: 'Toor Dal', ta: 'துவரம் பருப்பு', required: 45, unit: 'kg', aliases: ['Thuvaram Paruppu'] },
-      { id: 7, en: 'Chana Dal', ta: 'கடலை பருப்பு', required: 55, unit: 'kg', aliases: ['Kadalai Paruppu'] },
-      { id: 8, en: 'Whole Urad Dal', ta: 'உளுத்தம் பருப்பு முழுசு', required: 10, unit: 'kg', aliases: ['Urad Dal', 'Ulutham Paruppu'] },
-      { id: 9, en: 'Split Urad Dal', ta: 'உளுத்தம் பருப்பு உடைத்தது', required: 1, unit: 'kg', aliases: ['Udaiththa Ulutham Paruppu'] },
-      { id: 10, en: 'Moong Dal', ta: 'பயத்தம் பருப்பு', required: 150, unit: 'kg', aliases: ['Payatham Paruppu', 'Pasi Paruppu'] },
+      { id: 5, en: 'Idli Rice', ta: 'இட்லி அரிசி', required: 30, unit: 'kg', aliases: ['Idli Arisi'] },
+      { id: 6, en: 'Toor Dal', ta: 'துவரம் பருப்பு', required: 50, unit: 'kg', aliases: ['Thuvaram Paruppu'] },
+      { id: 7, en: 'Chana Dal', ta: 'கடலை பருப்பு', required: 65, unit: 'kg', aliases: ['Kadalai Paruppu'] },
+      { id: 8, en: 'Whole Urad Dal', ta: 'உளுத்தம் பருப்பு முழுசு', required: 50, unit: 'kg', aliases: ['Urad Dal', 'Ulutham Paruppu'] },
+      { id: 10, en: 'Moong Dal', ta: 'பயத்தம் பருப்பு', required: 120, unit: 'kg', aliases: ['Payatham Paruppu', 'Pasi Paruppu'] },
       { id: 11, en: 'Cashew Nuts', ta: 'முந்திரி பருப்பு', required: 10, unit: 'kg', aliases: ['Cashew nuts', 'Munthiri'] },
-      { id: 12, en: 'Charoli (Chironji)', ta: 'சார பருப்பு', required: 1, unit: 'kg', aliases: ['Sara Paruppu'] },
-      { id: 13, en: 'Mustard Seeds', ta: 'கடுகு', required: 1, unit: 'kg', aliases: ['Kadugu'] },
-      { id: 14, en: 'Black Pepper', ta: 'மிளகு', required: 4, unit: 'kg', aliases: ['Milagu'] },
-      { id: 15, en: 'Cumin Seeds', ta: 'சீரகம்', required: 4, unit: 'kg', aliases: ['Jeeragam'] },
-      { id: 16, en: 'Fenugreek', ta: 'வெந்தயம்', required: 1, unit: 'kg', aliases: ['Vendhayam'] },
-      { id: 17, en: 'LG Asafoetida (Block)', ta: 'எல்.ஜி. கட்டி', required: 0.5, unit: 'kg', aliases: ['LG Katti', 'Perungayam', 'Asafoetida'] },
-      { id: 18, en: 'LG Asafoetida (Powder)', ta: 'எல்.ஜி. தூள்', required: 100, unit: 'gm', aliases: ['LG Thool'] },
-      { id: 19, en: 'Dry Red Chilli', ta: 'மிளகாய் வத்தல்', required: 12, unit: 'kg', aliases: ['Milagai Vathal'] },
-      { id: 20, en: 'Coriander Seeds', ta: 'வெள்ளை தனியா', required: 13, unit: 'kg', aliases: ['Vellai Dhaniya'] },
-      { id: 21, en: 'New Tamarind', ta: 'புதிய புளி', required: 13, unit: 'kg', aliases: ['Tamarind', 'Puli', 'Pudhiya Puli'] },
+      { id: 13, en: 'Mustard Seeds', ta: 'கடுகு', required: 4, unit: 'kg', aliases: ['Kadugu'] },
+      { id: 14, en: 'Black Pepper', ta: 'மிளகு', required: 8, unit: 'kg', aliases: ['Milagu'] },
+      { id: 15, en: 'Cumin Seeds', ta: 'சீரகம்', required: 7, unit: 'kg', aliases: ['Jeeragam'] },
+      { id: 16, en: 'Fenugreek', ta: 'வெந்தயம்', required: 1.5, unit: 'kg', aliases: ['Vendhayam'] },
+      { id: 17, en: 'LG Asafoetida (Block)', ta: 'எல்.ஜி. கட்டி', required: 1.5, unit: 'kg', aliases: ['LG Katti', 'Perungayam', 'Asafoetida'] },
+      { id: 18, en: 'LG Asafoetida (Powder)', ta: 'எல்.ஜி. தூள்', required: 1, unit: 'kg', aliases: ['LG Thool'] },
+      { id: 19, en: 'Dry Red Chilli', ta: 'மிளகாய் வத்தல்', required: 10, unit: 'kg', aliases: ['Milagai Vathal'] },
+      { id: 20, en: 'Coriander Seeds', ta: 'வெள்ளை தனியா', required: 10, unit: 'kg', aliases: ['Vellai Dhaniya'] },
+      { id: 21, en: 'New Tamarind', ta: 'புதிய புளி', required: 6, unit: 'kg', aliases: ['Tamarind', 'Puli', 'Pudhiya Puli'] },
       { id: 22, en: 'Old Tamarind', ta: 'பழைய புளி', required: 5, unit: 'kg', aliases: ['Pazhaya Puli'] },
       { id: 23, en: 'White Sesame Seeds', ta: 'வெள்ளை எள்', required: 200, unit: 'gm', aliases: ['Vellai Ellu'] },
       { id: 24, en: 'Crystal Salt (Rock Salt)', ta: 'கல் உப்பு', required: 30, unit: 'kg', aliases: ['Salt', 'Kal Uppu'] },
@@ -1505,142 +1503,60 @@
       { id: 29, en: 'Coconut Oil', ta: 'தேங்காய் எண்ணெய்', required: 5, unit: 'ltr', aliases: ['Thengai Ennai'] },
       { id: 30, en: 'Refined Cooking Oil', ta: 'ரீபைண்ட் ஆயில்', required: 15, unit: 'tin', aliases: ['Cooking Oil', 'Refined Oil'] },
       { id: 31, en: 'Vanaspati Dalda', ta: 'வனஸ்பதி டால்டா', required: 1, unit: 'tin', aliases: ['Dalda'] },
-      { id: 32, en: 'Tutti Frutti', ta: 'ட்ரூட்டி புருட்டி', required: 2, unit: 'kg', aliases: ['Tutti Frutti'] },
+      { id: 32, en: 'Tutti Frutti', ta: 'ட்ரூட்டி புருட்டி', required: 1, unit: 'kg', aliases: ['Tutti Frutti'] },
       { id: 33, en: 'Cooking Soda (Aappam Soda)', ta: 'ஆப்ப சோடா', required: 100, unit: 'gm', aliases: ['Aappam Soda', 'Baking Soda'] },
       { id: 34, en: 'Lemon Kesari Powder', ta: 'லமன் கேசரி பவுடர்', required: 1, unit: 'tin', aliases: ['Kesari Powder'] },
-      { id: 35, en: 'Cardamom', ta: 'ஏலக்காய்', required: 300, unit: 'gm', aliases: ['Elakkai'] },
-      { id: 36, en: 'Nutmeg', ta: 'ஜாதிக்காய்', required: 1, unit: 'pkt', aliases: ['Jathikkai'] },
-      { id: 37, en: 'Raisins (Dry Grapes)', ta: 'திராட்சை', required: 2, unit: 'kg', aliases: ['Raisins', 'Kismis', 'Thiratchai'] },
-      { id: 38, en: 'Cloves', ta: 'லவங்கம்', required: 1, unit: 'pkt', aliases: ['Lavangam'] },
-      { id: 39, en: 'Mace (Jathipathri)', ta: 'ஜாதிபத்திரி', required: 1, unit: 'pkt', aliases: ['Jathipathri'] },
-      { id: 40, en: 'Diamond Sugar Candy', ta: 'டைமண்டு கற்கண்டு', required: 1, unit: 'kg', aliases: ['Sugar Candy', 'Kalkandu'] },
-      { id: 41, en: 'Bournvita', ta: 'போர்ன்விட்டா', required: 1, unit: 'tin', aliases: ['Bournvita'] },
+      { id: 35, en: 'Cardamom', ta: 'ஏலக்காய்', required: 500, unit: 'gm', aliases: ['Elakkai'] },
+      { id: 37, en: 'Raisins (Dry Grapes)', ta: 'திராட்சை', required: 3, unit: 'kg', aliases: ['Raisins', 'Kismis', 'Thiratchai'] },
       { id: 42, en: 'Tea Powder', ta: 'டீத்தூள்', required: 2, unit: 'kg', aliases: ['Tea Thool'] },
-      { id: 43, en: 'Lemon Salt (Citric Acid)', ta: 'லெமன் சால்ட்', required: 1, unit: 'pkt', aliases: ['Lemon Salt'] },
-      { id: 44, en: 'Rose Essence', ta: 'ரோஸ் எசன்ஸ்', required: 1, unit: 'btl', aliases: ['Rose Essence'] },
-      { id: 45, en: 'Almond Essence', ta: 'ஆல்மண்ட் எசன்ஸ்', required: 1, unit: 'btl', aliases: ['Almond Essence'] },
-      { id: 46, en: 'Pineapple Essence', ta: 'பைனாப்பிள் எசன்ஸ்', required: 1, unit: 'btl', aliases: ['Pineapple Essence'] },
-      { id: 47, en: 'Rose Water Bottle', ta: 'பன்னீர் பாட்டில்', required: 1, unit: 'btl', aliases: ['Rose Water', 'Panneer'] },
-      { id: 48, en: 'Bombay Rava (Sooji)', ta: 'பாம்பே ரவா', required: 180, unit: 'kg', aliases: ['Rava', 'Sooji', 'Suji'] },
+      { id: 48, en: 'Bombay Rava (Sooji)', ta: 'பாம்பே ரவா', required: 40, unit: 'kg', aliases: ['Rava', 'Sooji', 'Suji'] },
       { id: 49, en: 'Maida Flour', ta: 'மைதா மாவு', required: 5, unit: 'kg', aliases: ['Maida'] },
-      { id: 50, en: 'Vermicelli (Semiya)', ta: 'சேமியா', required: 1, unit: 'kg', aliases: ['Semiya'] },
-      { id: 51, en: 'Roasted Gram', ta: 'பொட்டுக்கடலை', required: 15, unit: 'kg', aliases: ['Pottukadalai'] },
-      { id: 52, en: 'Thick Poha (Aval)', ta: 'கெட்டி அவுல்', required: 1, unit: 'kg', aliases: ['Aval (Poha)', 'Ketti Aval'] },
-      { id: 53, en: 'Samba Wheat', ta: 'சம்பா கோதுமை', required: 1, unit: 'kg', aliases: ['Samba Godhumai'] },
+      { id: 51, en: 'Roasted Gram', ta: 'பொட்டுக்கடலை', required: 10, unit: 'kg', aliases: ['Pottukadalai'] },
+      { id: 53, en: 'Samba Wheat', ta: 'சம்பா கோதுமை', required: 25, unit: 'kg', aliases: ['Samba Godhumai'] },
       { id: 54, en: 'Wheat Flour (Atta)', ta: 'கோதுமை மாவு', required: 2, unit: 'kg', aliases: ['Godhumai Maavu', 'Atta'] },
-      { id: 55, en: 'Desiccated Coconut Powder', ta: 'கொப்பரை பவுடர்', required: 1, unit: 'kg', aliases: ['Kopparai Powder'] },
-      { id: 56, en: 'White Field Beans (Mochai)', ta: 'வெள்ளை மொச்சை', required: 1, unit: 'kg', aliases: ['Vellai Mochai'] },
-      { id: 57, en: 'Honey', ta: 'தேன்', required: 1, unit: 'ltr', aliases: ['Then'] },
-      { id: 58, en: 'Condensed Milk Tin', ta: 'கண்டென்ஸ் மில்க் டின்', required: 1, unit: 'tin', aliases: ['Milkmaid'] },
-      { id: 59, en: 'Poppy Seeds (Kus Kus)', ta: 'கசகசா', required: 1, unit: 'pkt', aliases: ['Kasakasa'] },
       { id: 60, en: 'Hill Garlic', ta: 'மலைப் பூண்டு', required: 3, unit: 'kg', aliases: ['Malai Poondu', 'Garlic'] },
       { id: 61, en: 'Sabena Cleaning Powder', ta: 'சபீனா', required: 50, unit: 'pkt', aliases: ['Sabena'] },
-      { id: 62, en: 'Bay Leaf (Brinji Leaf)', ta: 'பிரிஞ்சி இலை', required: 1, unit: 'pkt', aliases: ['Brinji Ilai'] },
-      { id: 63, en: 'Cinnamon Stick (Pattai)', ta: 'சுருட் பட்டை', required: 1, unit: 'pkt', aliases: ['Pattai', 'Cinnamon'] },
       { id: 64, en: 'Fennel Seeds (Sombu)', ta: 'சோம்பு', required: 1, unit: 'kg', aliases: ['Sombu'] },
-      { id: 65, en: 'Brinji Rice', ta: 'பிரிஞ்சி அரிசி', required: 1, unit: 'kg', aliases: ['Brinji Arisi'] },
       { id: 66, en: 'Green Peas (Dried)', ta: 'பச்சை பட்டாணி', required: 15, unit: 'kg', aliases: ['Pachai Pattani'] },
-      { id: 67, en: 'Rice Sticks', ta: 'RICE STICKS', required: 1, unit: 'pkt', aliases: ['Rice Sticks'] },
-      { id: 68, en: 'Kapok Buds (Marathi Mokku)', ta: 'மராட்டி மொக்கு', required: 1, unit: 'pkt', aliases: ['Marathi Mokku'] },
-      { id: 69, en: 'Garam Masala Powder', ta: 'கரம் மசாலா பவுடர்', required: 1, unit: 'pkt', aliases: ['Garam Masala'] },
-      { id: 70, en: 'Round Turmeric', ta: 'குண்டு மஞ்சள்', required: 1, unit: 'kg', aliases: ['Kundu Manjal'] },
-      { id: 71, en: 'Channa Masala Powder', ta: 'சன்னா மசாலா பவுடர்', required: 1, unit: 'pkt', aliases: ['Channa Masala'] },
       { id: 72, en: 'White Chickpeas (Kabuli Chana)', ta: 'வெள்ளை கடலை', required: 35, unit: 'kg', aliases: ['Vellai Kadalai', 'Kabuli Chana'] },
-      { id: 73, en: 'Chilli Powder', ta: 'மிளகாய் தூள்', required: 12, unit: 'kg', aliases: ['Milagai Thool'] },
-      { id: 74, en: 'Peanuts (Groundnut)', ta: 'வேர் கடலை', required: 1, unit: 'kg', aliases: ['Verkadalai', 'Groundnut'] },
-      { id: 75, en: 'Corn Flour Powder', ta: 'காரன் பிளவர் பவுடர்', required: 1, unit: 'kg', aliases: ['Corn Flour'] },
-      { id: 76, en: 'Almonds (Badam)', ta: 'பாதம் பருப்பு', required: 1, unit: 'kg', aliases: ['Badam'] },
+      { id: 73, en: 'Chilli Powder', ta: 'மிளகாய் தூள்', required: 4, unit: 'kg', aliases: ['Milagai Thool'] },
       { id: 77, en: 'Orange Red Food Color', ta: 'ஆரஞ்சு ரெட் பவுடர்', required: 1, unit: 'tin', aliases: ['Orange Red Powder'] },
       { id: 78, en: 'Green Food Color', ta: 'பச்சகலர் பவுடர்', required: 1, unit: 'tin', aliases: ['Green Color Powder'] },
-      { id: 79, en: 'Rice Flour', ta: 'அரிசி மாவு', required: 1, unit: 'kg', aliases: ['Arisi Maavu'] },
-      { id: 80, en: 'White Lobia (Black-Eyed Peas)', ta: 'வெள்ளை காராமணி', required: 1, unit: 'kg', aliases: ['Vellai Karamani'] },
       { id: 81, en: 'Appalam (Papad)', ta: 'அப்பளம்', required: 3000, unit: 'nos', aliases: ['Appalam', 'Papad'] },
       { id: 82, en: 'Manathakkali Vathal', ta: 'மணத்தக்காளி வத்தல்', required: 3, unit: 'kg', aliases: ['Manathakkali Vathal'] },
-      { id: 83, en: 'Mor Milagai (Curd Chilli)', ta: 'மோர் மிளகாய்', required: 1, unit: 'kg', aliases: ['Mor Milagai'] },
       { id: 84, en: 'Dry Ginger Powder (Sukku)', ta: 'சுக்கு பொடி', required: 0.5, unit: 'kg', aliases: ['Dry Ginger', 'Sukku Podi'] },
       { id: 85, en: 'Rusk Crumbs / Powder', ta: 'ரஸ்க் தூள்', required: 3, unit: 'kg', aliases: ['Rusk Thool'] },
-      { id: 86, en: 'Tomato Sauce', ta: 'டொமேட்டோ சாஸ்', required: 1, unit: 'btl', aliases: ['Tomato Sauce'] },
-      { id: 87, en: 'Chilli Sauce', ta: 'சில்லி சாஸ்', required: 1, unit: 'btl', aliases: ['Chilli Sauce'] },
-      { id: 88, en: 'Soya Sauce', ta: 'சோயா சாஸ்', required: 1, unit: 'btl', aliases: ['Soya Sauce'] },
-      { id: 89, en: 'Coconut Milk', ta: 'தேங்காய் பால்', required: 20, unit: 'ltr', aliases: ['Thengai Paal'] },
-      { id: 90, en: 'Soup Powder', ta: 'சூப் பவுடர்', required: 1, unit: 'pkt', aliases: ['Soup Powder'] },
-      { id: 91, en: 'Kasuri Methi', ta: 'கஸ்தூரி மேத்தி', required: 1, unit: 'pkt', aliases: ['Kasuri Methi'] },
+      { id: 89, en: 'Coconut Milk', ta: 'தேங்காய் பால்', required: 30, unit: 'ltr', aliases: ['Thengai Paal'] },
       { id: 92, en: 'Coriander Powder', ta: 'தனியா தூள்', required: 5, unit: 'kg', aliases: ['Malli Thool', 'Dhaniya Thool'] },
-      { id: 93, en: 'Ajinomoto', ta: 'அஜினாமோட்டா', required: 1, unit: 'pkt', aliases: ['Ajinomoto'] },
-      { id: 94, en: 'White Pepper Powder', ta: 'வெள்ளைபெப்பர் பவுடர்', required: 1, unit: 'pkt', aliases: ['White Pepper'] },
-      { id: 95, en: 'Black Pepper Powder', ta: 'கருப்பு பெப்பர் பவுடர்', required: 1, unit: 'pkt', aliases: ['Black Pepper Powder'] },
-      { id: 96, en: 'Saffron (Kungumapoo)', ta: 'குங்குமபூ', required: 1, unit: 'box', aliases: ['Kungumapoo'] },
-      { id: 97, en: 'Edible Camphor (Pachai Karpooram)', ta: 'பச்சகற்பூரம்', required: 1, unit: 'pkt', aliases: ['Pachai Karpooram'] },
-      { id: 98, en: 'Noodles', ta: 'நூடுல்ஸ்', required: 1, unit: 'pkt', aliases: ['Noodles'] },
-      { id: 99, en: 'Baking Powder', ta: 'பேக்கிங் பவுடர்', required: 1, unit: 'tin', aliases: ['Baking Powder'] },
-      { id: 100, en: 'Ghee', ta: 'நெய்', required: 30, unit: 'kg', aliases: ['Pure Ghee', 'Cow Ghee', 'Nei'] },
+      { id: 100, en: 'Ghee', ta: 'நெய்', required: 40, unit: 'kg', aliases: ['Pure Ghee', 'Cow Ghee', 'Nei'] },
       { id: 101, en: 'Poppy Seeds / Kasakasa (Extra)', ta: 'கசகசா (கூடுதல்)', required: 3, unit: 'kg', aliases: ['Kasakasa Extra'] },
       { id: 102, en: 'Pickle', ta: 'ஊறுகாய்', required: 20, unit: 'tin', aliases: ['Oorugai'] },
       { id: 103, en: 'Sundal Dal / Chana', ta: 'சுண்டல் பருப்பு', required: 65, unit: 'kg', aliases: ['Sundal Paruppu'] },
       { id: 104, en: 'Ash Gourd (White Pumpkin)', ta: 'பூசணிக்காய்', required: 35, unit: 'nos', aliases: ['Poosanikai', 'White Pumpkin'] },
-      { id: 105, en: 'Small Ash Gourd', ta: 'பூசணிக்காய் சிறியது', required: 1, unit: 'nos', aliases: ['Poosanikai Siriyathu'] },
       { id: 106, en: 'Yellow Pumpkin', ta: 'பரங்கிக்காய்', required: 12, unit: 'nos', aliases: ['Parangikai', 'Red Pumpkin'] },
       { id: 107, en: 'Potato', ta: 'உருளைக்கிழங்கு', required: 125, unit: 'kg', aliases: ['Urulaikizhangu'] },
-      { id: 108, en: 'Elephant Yam', ta: 'சேனைக்கிழங்கு', required: 1, unit: 'kg', aliases: ['Senaikizhangu'] },
-      { id: 109, en: 'Raw Banana (Plantain)', ta: 'வாழைக்காய்', required: 1, unit: 'nos', aliases: ['Vazhaikkai'] },
-      { id: 110, en: 'Colocasia (Taro Root)', ta: 'சேப்பங்கிழங்கு', required: 1, unit: 'kg', aliases: ['Seppankizhangu'] },
       { id: 111, en: 'Brinjal (Red / Purple)', ta: 'கத்தரிக்காய் (சிகப்பு)', required: 25, unit: 'kg', aliases: ['Kathirikai Sigappu', 'Brinjal'] },
-      { id: 112, en: 'Brinjal (White)', ta: 'கத்தரிக்காய் (வெள்ளை)', required: 1, unit: 'kg', aliases: ['Kathirikai Vellai'] },
-      { id: 113, en: 'Ladies Finger (Okra)', ta: 'வெண்டைக்காய்', required: 1, unit: 'kg', aliases: ['Vendaikkai', 'Bhindi'] },
-      { id: 114, en: 'Cucumber', ta: 'வெள்ளரிக்காய்', required: 1, unit: 'kg', aliases: ['Vellarikkai'] },
       { id: 115, en: 'Drumstick', ta: 'முருங்கைக்காய்', required: 250, unit: 'nos', aliases: ['Murungaikkai'] },
-      { id: 116, en: 'Snake Gourd', ta: 'புடலங்காய்', required: 1, unit: 'kg', aliases: ['Pudalangai'] },
-      { id: 117, en: 'Long Beans (Karamani)', ta: 'காராமணிக்காய்', required: 1, unit: 'kg', aliases: ['Karamani', 'Yardlong Beans'] },
-      { id: 118, en: 'Raw Mango', ta: 'மாங்காய்', required: 1, unit: 'kg', aliases: ['Mangai'] },
       { id: 119, en: 'Lemon', ta: 'எலுமிச்சம்பழம்', required: 500, unit: 'nos', aliases: ['Elumichampazham', 'Lime'] },
       { id: 120, en: 'Small Onion (Shallots)', ta: 'சின்ன வெங்காயம்', required: 10, unit: 'kg', aliases: ['Chinna Vengayam', 'Shallots'] },
       { id: 121, en: 'Big Onion', ta: 'பெரிய வெங்காயம்', required: 125, unit: 'kg', aliases: ['Periya Vengayam', 'Onion'] },
-      { id: 122, en: 'Thamboolam Coconut', ta: 'தாம்பூலபை தேங்காய்', required: 1, unit: 'nos', aliases: ['Thamboolam Thengai'] },
       { id: 123, en: 'Cooking Coconut', ta: 'சமையல் தேங்காய்', required: 175, unit: 'nos', aliases: ['Samayal Thengai', 'Coconut'] },
       { id: 124, en: 'Ginger', ta: 'இஞ்சி', required: 15, unit: 'kg', aliases: ['Inji'] },
       { id: 125, en: 'Green Chilli', ta: 'பச்சைமிளகாய்', required: 16, unit: 'kg', aliases: ['Pachai Milagai'] },
       { id: 126, en: 'Tomato (120 kg / 8 Crates)', ta: 'தக்காளிப்பழம்', required: 120, unit: 'kg', aliases: ['Thakkali', 'Tomato Crates'] },
-      { id: 127, en: 'Green Peas (Fresh)', ta: 'பச்சைப்பட்டாணி (பச்சை)', required: 1, unit: 'kg', aliases: ['Fresh Green Peas'] },
       { id: 128, en: 'Chow Chow (Chayote)', ta: 'சௌசௌ', required: 50, unit: 'nos', aliases: ['Chow Chow'] },
-      { id: 129, en: 'Cabbage', ta: 'முட்டைகோஸ்', required: 1, unit: 'kg', aliases: ['Muttaikose'] },
       { id: 130, en: 'Cauliflower', ta: 'காளிபிளவர்', required: 60, unit: 'nos', aliases: ['Cauliflower'] },
       { id: 131, en: 'Capsicum', ta: 'கொடைமிளகாய்', required: 20, unit: 'kg', aliases: ['Kudaimilagai', 'Bell Pepper'] },
-      { id: 132, en: 'Beetroot', ta: 'பீட்ரூட்', required: 1, unit: 'kg', aliases: ['Beetroot'] },
       { id: 133, en: 'Carrot', ta: 'கேரட்', required: 35, unit: 'kg', aliases: ['Carrot'] },
-      { id: 134, en: 'Baby Corn', ta: 'பேபி கார்ன்', required: 1, unit: 'kg', aliases: ['Baby Corn'] },
-      { id: 135, en: 'Baby Potato', ta: 'சின்ன உருளைக்கிழங்கு', required: 1, unit: 'kg', aliases: ['Chinna Urulaikizhangu'] },
-      { id: 136, en: 'Bitter Gourd', ta: 'பாகற்காய்', required: 1, unit: 'kg', aliases: ['Pavakkai'] },
-      { id: 137, en: 'Broad Beans (Avarakkai)', ta: 'அவரைக்காய்', required: 1, unit: 'kg', aliases: ['Avarakkai'] },
-      { id: 138, en: 'Amaranth Leaves (Mulaikeerai)', ta: 'முளைக்கீரை', required: 1, unit: 'bunch', aliases: ['Mulaikeerai'] },
       { id: 139, en: 'French Beans', ta: 'பீன்ஸ்', required: 30, unit: 'kg', aliases: ['Beans'] },
-      { id: 140, en: 'Radish', ta: 'முள்ளங்கி', required: 1, unit: 'kg', aliases: ['Mullangi'] },
-      { id: 141, en: 'Ivy Gourd (Kovakkai)', ta: 'கோவக்காய்', required: 1, unit: 'kg', aliases: ['Kovakkai'] },
       { id: 142, en: 'Knol Khol (Kohlrabi)', ta: 'நூல்கோல்', required: 25, unit: 'kg', aliases: ['Noolkol'] },
-      { id: 143, en: 'Turnip', ta: 'டர்னிப்ஸ்', required: 1, unit: 'kg', aliases: ['Turnips'] },
-      { id: 144, en: 'Double Beans', ta: 'டபிள்பீன்ஸ்', required: 1, unit: 'kg', aliases: ['Double Beans'] },
-      { id: 145, en: 'Gongura Leaves', ta: 'கோங்குரா', required: 1, unit: 'bunch', aliases: ['Gongura', 'Pulichakeerai'] },
       { id: 146, en: 'Mint Leaves (Pudina)', ta: 'புதினா', required: 30, unit: 'bunch', aliases: ['Pudina'] },
       { id: 147, en: 'Curry Leaves & Coriander', ta: 'கருவேப்பிலை கொத்தமல்லி', required: 1, unit: 'bundle', aliases: ['Karuveppilai Kothamalli', 'Coriander Leaves'] },
-      { id: 148, en: 'Sweet Lime (Mosambi)', ta: 'சாத்துக்குடி', required: 1, unit: 'kg', aliases: ['Sathukudi'] },
       { id: 149, en: 'Pineapple', ta: 'பைனாப்பிள்', required: 25, unit: 'nos', aliases: ['Pineapple'] },
       { id: 150, en: 'Banana (Ripe)', ta: 'வாழைப்பழம்', required: 1000, unit: 'nos', aliases: ['Vazhaipazham'] },
-      { id: 151, en: 'Malai Pazham (Hill Banana)', ta: 'மலப்பழம்', required: 1, unit: 'nos', aliases: ['Malapazham'] },
-      { id: 152, en: 'Black Grapes', ta: 'கருப்பு திராட்சை', required: 1, unit: 'kg', aliases: ['Karuppu Thiratchai'] },
-      { id: 153, en: 'Green Grapes', ta: 'பச்சை திராட்சை', required: 1, unit: 'kg', aliases: ['Pachai Thiratchai'] },
-      { id: 154, en: 'Pomegranate', ta: 'மாதுளம்பழம்', required: 1, unit: 'kg', aliases: ['Mathulampazham'] },
-      { id: 155, en: 'Apple', ta: 'ஆப்பிள்', required: 1, unit: 'kg', aliases: ['Apple'] },
-      { id: 156, en: 'Papaya', ta: 'பப்பாளி', required: 1, unit: 'nos', aliases: ['Pappali'] },
-      { id: 157, en: 'Sapota (Chikoo)', ta: 'சப்போட்டா', required: 1, unit: 'kg', aliases: ['Sappotta'] },
-      { id: 158, en: 'Mango (Ripe)', ta: 'மாம்பழம்', required: 1, unit: 'kg', aliases: ['Mampazham'] },
-      { id: 159, en: 'Gooseberry (Amla)', ta: 'நெல்லிக்காய்', required: 1, unit: 'kg', aliases: ['Nellikkai'] },
-      { id: 160, en: 'Red Banana', ta: 'செவ்வாழை', required: 1, unit: 'nos', aliases: ['Sevvazhai'] },
-      { id: 161, en: 'Kamala Orange', ta: 'கமலா ஆரஞ்சு', required: 1, unit: 'kg', aliases: ['Kamala Orange'] },
       { id: 162, en: 'Betel Leaves', ta: 'வெற்றிலை', required: 500, unit: 'nos', aliases: ['Vetrilai'] },
       { id: 163, en: 'Banana Leaf Tip (Nuni Ilai)', ta: 'வாழை இலை நுனி', required: 2200, unit: 'nos', aliases: ['Vazhai Ilai Nuni'] },
-      { id: 164, en: 'Round Leaf', ta: 'ரவுண்டு இலை', required: 1, unit: 'nos', aliases: ['Round Ilai'] },
       { id: 165, en: 'Tiffin Sheet (Edu)', ta: 'டிபன் ஏடு', required: 1200, unit: 'nos', aliases: ['Tiffin Edu'] },
-      { id: 166, en: 'Meals Double Sheet', ta: 'சாப்பாட்டு டபுள் ஏடு', required: 1, unit: 'nos', aliases: ['Saapattu Double Edu'] },
-      { id: 167, en: 'Plate Fruits (Thattupazhangal)', ta: 'தட்டுப்பழங்கள்', required: 1, unit: 'set', aliases: ['Thattupazhangal'] },
       { id: 168, en: 'Sandalwood Paste', ta: 'சந்தனம்', required: 5, unit: 'kg', aliases: ['Chandanam'] },
       { id: 169, en: 'Kumkum', ta: 'குங்குமம்', required: 5, unit: 'kg', aliases: ['Kungumam'] },
       { id: 170, en: 'Vibhuti', ta: 'விபூதி', required: 10, unit: 'kg', aliases: ['Sacred Ash'] },
@@ -2069,7 +1985,7 @@
           labelEl.classList.remove('text-slate-500');
           labelEl.classList.add('text-slatex-900', 'font-medium');
         } else {
-          labelEl.textContent = `Choose item (${REQUIREMENTS_CATALOG.length} catalog)...`;
+          labelEl.textContent = `Choose item (${getSelectableMaterials().length} ${requirementsFromSheet ? 'needed' : 'catalog'})...`;
           labelEl.classList.add('text-slate-500');
           labelEl.classList.remove('text-slatex-900', 'font-medium');
         }
@@ -2155,19 +2071,21 @@
         clearBtn.classList.toggle('hidden', !query);
       }
 
+      const pool = getSelectableMaterials();
       currentFilteredMaterials = query
-        ? REQUIREMENTS_CATALOG.filter(item => {
+        ? pool.filter(item => {
             const hay = `${item.id} ${item.en} ${item.ta} ${(item.aliases || []).join(' ')}`.toLowerCase();
             return hay.includes(query);
           })
-        : [...REQUIREMENTS_CATALOG];
+        : [...pool];
 
       materialHighlightedIndex = 0;
 
       if (countLabel) {
+        const noun = requirementsFromSheet ? 'needed items' : 'items';
         countLabel.textContent = query
-          ? `${currentFilteredMaterials.length} of ${REQUIREMENTS_CATALOG.length} matching`
-          : `${REQUIREMENTS_CATALOG.length} items`;
+          ? `${currentFilteredMaterials.length} of ${pool.length} matching`
+          : `${pool.length} ${noun}`;
       }
 
       renderMaterialDropdownList();
@@ -3606,6 +3524,126 @@
       }
     }
 
+    // =========================================================================
+    // REQUIREMENTS FROM GOOGLE SHEET ("Requirements" tab)
+    // The built-in REQUIREMENTS_CATALOG is the fallback; when the sheet's tab can be read,
+    // its rows replace the catalog and the materials dropdown lists only items whose
+    // "Current requirement" (sheet column J) is above 0.
+    // =========================================================================
+    const GS_REQUIREMENTS_TAB = 'Requirements';
+    const REQ_SHEET_CACHE_KEY = 'sass_requirements_sheet_v1';
+    const REQ_PULL_INTERVAL_MS = 60000;
+    let requirementsFromSheet = false;
+    let lastRequirementsPullAt = 0;
+
+    function parseSheetNumber(v) {
+      const t = String(v ?? '').replace(/,/g, '').trim();
+      if (t === '') return null;
+      const n = Number(t);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseRequirementsRows(rows) {
+      if (!Array.isArray(rows) || rows.length < 2) return [];
+      const head = rows[0].map(h => String(h || '').trim().toLowerCase());
+      const find = (re, fallback) => { const i = head.findIndex(h => re.test(h)); return i >= 0 ? i : fallback; };
+      const col = {
+        id: 0,
+        ta: 1,
+        required: find(/^required|^2026|^qty|quantity/, 2),
+        en: find(/english/, 5),
+        unit: find(/^unit$/, 6),
+        aliases: find(/also called|alias/, 7),
+        current: find(/current requirement|pending/, 9)
+      };
+      const seen = new Set();
+      return rows.slice(1).map(r => {
+        const id = parseSheetNumber(r[col.id]);
+        const en = String(r[col.en] ?? '').trim();
+        if (!id || !en || seen.has(id)) return null;
+        seen.add(id);
+        return {
+          id,
+          en,
+          ta: String(r[col.ta] ?? '').trim(),
+          required: parseSheetNumber(r[col.required]) ?? 0,
+          unit: String(r[col.unit] ?? '').trim() || 'nos',
+          aliases: String(r[col.aliases] ?? '').split(',').map(a => a.trim()).filter(Boolean),
+          current: parseSheetNumber(r[col.current])
+        };
+      }).filter(Boolean);
+    }
+
+    function applySheetRequirements(items) {
+      if (!Array.isArray(items) || items.length === 0) return false;
+      REQUIREMENTS_CATALOG.splice(0, REQUIREMENTS_CATALOG.length, ...items);
+      requirementsFromSheet = true;
+      return true;
+    }
+
+    function loadCachedSheetRequirements() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(REQ_SHEET_CACHE_KEY) || 'null');
+        const cfg = getGoogleSheetsConfig();
+        if (cached && cached.spreadsheetId && cached.spreadsheetId === cfg.spreadsheetId) {
+          applySheetRequirements(cached.items);
+        }
+      } catch (e) {}
+    }
+
+    // Items offered in the materials dropdown.
+    function getSelectableMaterials() {
+      if (!requirementsFromSheet) return [...REQUIREMENTS_CATALOG];
+      const localPending = new Map(computeRequirementProgress().map(p => [p.id, p.pending]));
+      return REQUIREMENTS_CATALOG.filter(item =>
+        item.current != null && item.current > 0 &&
+        // receipts saved on this device since the last sheet read count immediately
+        (localPending.has(item.id) ? localPending.get(item.id) > 0 : true));
+    }
+
+    async function gsPullRequirements(cfg, force = false) {
+      if (!cfg || !cfg.spreadsheetId) return false;
+      if (!force && Date.now() - lastRequirementsPullAt < REQ_PULL_INTERVAL_MS) return false;
+      lastRequirementsPullAt = Date.now();
+      try {
+        let rows;
+        if (gsAccessToken) {
+          const range = encodeURIComponent(`'${GS_REQUIREMENTS_TAB}'!A1:K`);
+          const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
+            headers: { Authorization: `Bearer ${gsAccessToken}` }
+          });
+          if (!res.ok) return false; // tab missing or no access: keep the current list
+          rows = (await res.json()).values || [];
+        } else if (cfg.publicReadOnly) {
+          rows = await pullFromPublicGoogleSheet(cfg.spreadsheetId, GS_REQUIREMENTS_TAB);
+        } else {
+          return false;
+        }
+        const items = parseRequirementsRows(rows);
+        if (!applySheetRequirements(items)) return false;
+        localStorage.setItem(REQ_SHEET_CACHE_KEY, JSON.stringify({ spreadsheetId: cfg.spreadsheetId, items, at: Date.now() }));
+        if (materialDropdownOpen) filterMaterialDropdownOptions();
+        else selectMaterialOption(document.getElementById('material-item-select')?.value || '');
+        updateMaterialCatalogCountLabel();
+        return true;
+      } catch (e) {
+        return false; // never let a requirements read break receipt sync
+      }
+    }
+
+    function updateRequirementCountLabels() {
+      document.querySelectorAll('.req-count').forEach(el => { el.textContent = String(REQUIREMENTS_CATALOG.length); });
+    }
+
+    function updateMaterialCatalogCountLabel() {
+      updateRequirementCountLabels();
+      const countLabel = document.getElementById('material-filter-count');
+      if (countLabel && !materialDropdownOpen) {
+        const n = getSelectableMaterials().length;
+        countLabel.textContent = `${n} ${requirementsFromSheet ? 'needed items' : 'items'}`;
+      }
+    }
+
     async function pullFromGoogleSheet(silent = false) {
       const cfg = getGoogleSheetsConfig();
       if (!cfg.spreadsheetId) {
@@ -3636,6 +3674,7 @@
           if (writeOverlapped()) return true;
           applySheetRowsToReceipts(rows);
           hasInitialPulledFromSheet = true;
+          await gsPullRequirements(cfg, !silent);
           renderAll();
           if (!silent) showToast(`Synced ${receipts.length} rows from Shared Google Sheet!`);
           return true;
@@ -3685,6 +3724,7 @@
         applySheetRowsToReceipts(rows);
 
         hasInitialPulledFromSheet = true;
+        await gsPullRequirements(cfg, !silent);
         renderAll();
         showGsDiagnostic(`Connected! Loaded ${receipts.length} rows from "${targetTab}".`, 'success');
         if (!silent) showToast(`Synced ${receipts.length} rows from Google Sheet (${targetTab})!`);
@@ -4361,7 +4401,7 @@
       withBal.forEach(r => {
         html += `<tr><td>${r.serialNo}</td><td>${escapeHTML(r.receiptNo)}</td><td>${toDisplayDate(r.date)}</td><td>${escapeHTML(r.donorName)}</td><td>${escapeHTML(r.careOf)}</td><td>${escapeHTML(r.address)}</td><td>${escapeHTML(r.reference)}</td><td>${escapeHTML(r.phoneNo)}</td><td>${escapeHTML(r.mode)}</td><td>${r.amount}</td><td>${escapeHTML(formatMaterialsString(r.materials))}</td><td>${r.runningValue}</td></tr>`;
       });
-      html += `</table><br/><h3>Requirements (180 Items)</h3><table border="1"><tr><th>#</th><th>English</th><th>Tamil</th><th>Required</th><th>Received</th><th>Pending</th><th>Unit</th><th>Status</th></tr>`;
+      html += `</table><br/><h3>Requirements (${REQUIREMENTS_CATALOG.length} Items)</h3><table border="1"><tr><th>#</th><th>English</th><th>Tamil</th><th>Required</th><th>Received</th><th>Pending</th><th>Unit</th><th>Status</th></tr>`;
       reqs.forEach(i => {
         html += `<tr><td>${i.id}</td><td>${escapeHTML(i.en)}</td><td>${escapeHTML(i.ta)}</td><td>${i.required}</td><td>${i.received}</td><td>${i.pending}</td><td>${escapeHTML(i.unit)}</td><td>${i.status}</td></tr>`;
       });
@@ -4726,6 +4766,7 @@
     // 13. GLOBAL RENDER & INITIALIZATION
     // =========================================================================
     function renderAll() {
+      updateRequirementCountLabels();
       populateFormSelects();
       updateNextSerialBadge();
       renderReceiptsRegister();
@@ -4737,6 +4778,7 @@
 
     function initApp() {
       loadReceipts();
+      loadCachedSheetRequirements();
       const todayIso = getTodayISO();
       document.getElementById('receipt-date').value = toDisplayDate(todayIso);
       if (document.getElementById('receipt-date-picker')) {
@@ -4749,6 +4791,7 @@
       trySilentGoogleReconnect();
       startGoogleSheetsAutoPull();
       gsUpdatePendingIndicator();
+      updateMaterialCatalogCountLabel();
 
       document.getElementById('receipt-form').addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
