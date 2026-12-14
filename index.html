@@ -1239,7 +1239,7 @@
                 class="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-semibold transition cursor-pointer">Print</button>
             </div>
             <p id="alloc-coverage-totals" class="text-[11px] font-semibold text-slate-600 mt-1"></p>
-            <p class="text-[11px] text-slate-500">Open pledges only. "Open" is what is still needed after receipts and pledges. Updates as pledges, receipts and the sheet change.</p>
+            <p class="text-[11px] text-slate-500">Provisions only, open pledges only. "Open" is what is still needed after receipts and pledges. Updates as pledges, receipts and the sheet change.</p>
           </div>
           <div class="max-h-[360px] overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -3977,7 +3977,8 @@
         en: find(/english/, 5),
         unit: find(/^unit$/, 6),
         aliases: find(/also called|alias/, 7),
-        current: find(/current requirement|pending/, 9)
+        current: find(/current requirement|pending/, 9),
+        category: find(/categor|type|section/, -1)
       };
       const seen = new Set();
       return rows.slice(1).map(r => {
@@ -3992,7 +3993,8 @@
           required: parseSheetNumber(r[col.required]) ?? 0,
           unit: String(r[col.unit] ?? '').trim() || 'nos',
           aliases: String(r[col.aliases] ?? '').split(',').map(a => a.trim()).filter(Boolean),
-          current: parseSheetNumber(r[col.current])
+          current: parseSheetNumber(r[col.current]),
+          category: col.category >= 0 ? String(r[col.category] ?? '').trim() : ''
         };
       }).filter(Boolean);
     }
@@ -5765,6 +5767,30 @@
       return q;
     }
 
+    // Provisions = Annadhanam grocery items (dals, rice, oil, spices, jaggery...).
+    // A "Category" column in the Requirements tab wins; otherwise this name list decides.
+    const PROVISION_ITEM_NAMES = new Set([
+      'Turmeric Powder', 'Raw Rice (Pacharisi)', 'Idli Rice', 'Toor Dal', 'Chana Dal', 'Whole Urad Dal', 'Moong Dal',
+      'Cashew Nuts', 'Mustard Seeds', 'Black Pepper', 'Cumin Seeds', 'Fenugreek', 'LG Asafoetida (Block)',
+      'LG Asafoetida (Powder)', 'Dry Red Chilli', 'Coriander Seeds', 'New Tamarind', 'Old Tamarind', 'White Sesame Seeds',
+      'Crystal Salt (Rock Salt)', 'Tata Table Salt', 'Paagu Jaggery', 'Sugar', 'Gingelly Oil (Sesame Oil)', 'Coconut Oil',
+      'Refined Cooking Oil', 'Vanaspati Dalda', 'Tutti Frutti', 'Cooking Soda (Aappam Soda)', 'Lemon Kesari Powder',
+      'Cardamom', 'Raisins (Dry Grapes)', 'Tea Powder', 'Bombay Rava (Sooji)', 'Maida Flour', 'Roasted Gram',
+      'Samba Wheat', 'Wheat Flour (Atta)', 'Hill Garlic', 'Fennel Seeds (Sombu)', 'Green Peas (Dried)',
+      'White Chickpeas (Kabuli Chana)', 'Chilli Powder', 'Orange Red Food Color', 'Green Food Color', 'Appalam (Papad)',
+      'Manathakkali Vathal', 'Dry Ginger Powder (Sukku)', 'Rusk Crumbs / Powder', 'Coconut Milk', 'Coriander Powder',
+      'Ghee', 'Poppy Seeds / Kasakasa (Extra)', 'Pickle', 'Sundal Dal / Chana', 'Sambar Powder', 'Rasam Powder', 'Bru coffee'
+    ].map(n => n.toLowerCase()));
+
+    function isProvisionItem(item) {
+      if (item && item.category) return /provision|grocer|maligai|மளிகை/i.test(item.category);
+      return !!item && PROVISION_ITEM_NAMES.has(String(item.en || '').trim().toLowerCase());
+    }
+
+    function provisionCoverage(coverage = computeAllocationCoverage()) {
+      return coverage.filter(isProvisionItem);
+    }
+
     function computeAllocationCoverage(excludeId = '') {
       const pledged = new Map();
       const donors = new Map();
@@ -6277,16 +6303,18 @@
         b.setAttribute('aria-pressed', String(on));
         b.className = `min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${on ? 'bg-white text-brand-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
       });
-      const covRows = showAll ? coverage.filter(c => c.pending > 0 || c.pledged > 0) : pledgedItems;
+      const prov = provisionCoverage(coverage);
+      const provPledged = prov.filter(c => c.pledged > 0);
+      const covRows = showAll ? prov.filter(c => c.pending > 0 || c.pledged > 0) : provPledged;
       const covTotals = document.getElementById('alloc-coverage-totals');
       if (covTotals) {
-        const unpledged = coverage.filter(c => c.pending > 0 && c.pledged === 0).length;
-        covTotals.textContent = `${pledgedItems.length} pledged · ${overItems.length} over · ${unpledged} not pledged yet`;
+        const unpledged = prov.filter(c => c.pending > 0 && c.pledged === 0).length;
+        covTotals.textContent = `Provisions only · ${provPledged.length} pledged · ${provPledged.filter(c => c.free < 0).length} over · ${unpledged} not pledged yet`;
       }
       const covBody = document.getElementById('alloc-coverage-body');
       if (covBody) {
         covBody.innerHTML = covRows.length === 0
-          ? '<tr><td colspan="4" class="px-4 py-6 text-center text-xs text-slate-400">Items in open allocations show here against what is still needed.</td></tr>'
+          ? '<tr><td colspan="4" class="px-4 py-6 text-center text-xs text-slate-400">Provisions in open allocations show here against what is still needed.</td></tr>'
           : covRows.sort((x, y) => (showAll ? x.id - y.id : x.free - y.free || x.id - y.id)).map(c => `
             <tr>
               <td class="py-2 px-4"><span class="font-semibold text-slatex-900">${escapeHTML(c.en)}</span> <span class="text-[11px] text-slate-400">${c.pledgeCount ? `${c.pledgeCount} donor${c.pledgeCount === 1 ? '' : 's'}` : 'no pledge'}</span></td>
@@ -6387,7 +6415,7 @@
     }
 
     function printAllocationCoverage() {
-      const coverage = computeAllocationCoverage();
+      const coverage = provisionCoverage();
       const showAll = allocCoverageMode === 'all';
       const rows = (showAll ? coverage.filter(c => c.pending > 0 || c.pledged > 0) : coverage.filter(c => c.pledged > 0))
         .sort((x, y) => x.id - y.id);
@@ -6426,7 +6454,7 @@
   .over { color: #b91c1c; font-weight: 700; }
   .empty { text-align: center; color: #64748b; padding: 16px; }
 </style></head><body>
-  <div class="head">${SANGAM_LOGO_URL ? `<img src="${SANGAM_LOGO_URL}" alt="">` : ''}<div><h1>Sri Ayyappa Swami Seva Sangam</h1><p>Pledged vs still needed ${showAll ? '(all needed items)' : '(pledged items)'}</p></div></div>
+  <div class="head">${SANGAM_LOGO_URL ? `<img src="${SANGAM_LOGO_URL}" alt="">` : ''}<div><h1>Sri Ayyappa Swami Seva Sangam</h1><p>Provisions: pledged vs still needed ${showAll ? '(all needed)' : '(pledged)'}</p></div></div>
   <p class="meta">${pledgedN} items pledged · ${overN} over · ${unpledged} not pledged yet · open pledges only · printed ${allocNowLabel()}</p>
   <table><thead><tr><th>#</th><th>Item</th><th class="r">Needed</th><th class="r">Pledged</th><th class="r">Open</th><th class="r">Donors</th></tr></thead>
   <tbody>${body}</tbody></table>
@@ -6512,11 +6540,11 @@
         });
       });
 
-      const covRows = coverage.filter(c => c.pledged > 0).sort((x, y) => x.id - y.id);
+      const covRows = provisionCoverage(coverage).filter(c => c.pledged > 0).sort((x, y) => x.id - y.id);
       const covBlocks = [];
       if (covRows.length) {
         const ccols = [{ t: 'Item', w: 600 }, { t: 'Needed', w: 170, r: true }, { t: 'Pledged', w: 170, r: true }, { t: 'Open', w: IW - 940, r: true }];
-        covBlocks.push({ h: 90, draw(ctx, y) { ctx.fillStyle = INK; ctx.font = `700 28px ${FONT}`; ctx.fillText('Pledged vs still needed (open pledges)', M, y + 60); } });
+        covBlocks.push({ h: 90, draw(ctx, y) { ctx.fillStyle = INK; ctx.font = `700 28px ${FONT}`; ctx.fillText('Provisions: pledged vs still needed (open pledges)', M, y + 60); } });
         const covHead = {
           h: 44, header: true,
           draw(ctx, y) {
