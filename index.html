@@ -5077,7 +5077,8 @@
         return { qty, lines: wrapCanvasText(measure, m.name, INNER - 260) };
       });
 
-      let H = 330;
+      const HDR = 270;
+      let H = HDR + 110;
       fieldLines.forEach(([, ls]) => { H += ls.length * 46 + 22; });
       if (hasAmount) H += 170;
       if (matLines.length) H += 90 + matLines.reduce((a, m) => a + m.lines.length * 44 + 18, 0);
@@ -5089,13 +5090,13 @@
       ctx.textBaseline = 'alphabetic';
 
       ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#312E81'; ctx.fillRect(0, 0, W, 220);
-      ctx.fillStyle = '#F59E0B'; ctx.fillRect(0, 220, W, 12);
+      ctx.fillStyle = '#312E81'; ctx.fillRect(0, 0, W, HDR);
+      ctx.fillStyle = '#F59E0B'; ctx.fillRect(0, HDR, W, 12);
 
       let cx = W / 2, titleMax = W - PAD * 2;
       if (logo) {
-        const LH = 176, LW = Math.round(LH * logo.naturalWidth / logo.naturalHeight);
-        const lx = 48, ly = (220 - LH) / 2;
+        const LH = 196, LW = Math.round(LH * logo.naturalWidth / logo.naturalHeight);
+        const lx = 48, ly = (HDR - LH) / 2;
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 12;
         ctx.drawImage(logo, lx, ly, LW, LH);
@@ -5106,19 +5107,21 @@
       }
       ctx.textAlign = 'center';
       ctx.fillStyle = '#FCD34D'; ctx.font = `600 28px ${FONT}`;
-      ctx.fillText('Swamiye Saranam Ayyappa', cx, 70);
+      ctx.fillText('Swamiye Saranam Ayyappa', cx, 66);
       let titleSize = 46;
       ctx.font = `800 ${titleSize}px ${DISPLAY}`;
       while (titleSize > 30 && ctx.measureText('Sri Ayyappa Swami Seva Sangam').width > titleMax) {
         titleSize -= 2; ctx.font = `800 ${titleSize}px ${DISPLAY}`;
       }
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText('Sri Ayyappa Swami Seva Sangam', cx, 132);
+      ctx.fillText('Sri Ayyappa Swami Seva Sangam', cx, 126);
+      ctx.fillStyle = '#FBBF24'; ctx.font = `800 36px ${DISPLAY}`;
+      ctx.fillText('Vilakku Pooja - 2026', cx, 182);
       ctx.fillStyle = '#C7D2FE'; ctx.font = `600 26px ${FONT}`;
-      ctx.fillText('DONATION RECEIPT  ·  2026', cx, 182);
+      ctx.fillText('DONATION RECEIPT', cx, 230);
 
       ctx.textAlign = 'left';
-      let y = 310;
+      let y = HDR + 90;
       for (const [k, ls] of fieldLines) {
         ctx.fillStyle = '#64748B'; ctx.font = `500 30px ${FONT}`;
         ctx.fillText(k, PAD, y);
