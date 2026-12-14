@@ -1265,8 +1265,15 @@
               </div>
               <p id="alloc-sync-note" class="text-[11px] text-slate-500">Saved on this device</p>
             </div>
-            <input type="search" id="alloc-search" oninput="renderAllocationsView()" placeholder="Search donor, item, phone..."
-              class="w-full sm:w-56 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-brand-700" />
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <input type="search" id="alloc-search" oninput="renderAllocationsView()" placeholder="Search donor, item, phone..."
+                class="flex-1 min-w-0 sm:w-56 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-brand-700" />
+              <button type="button" id="alloc-pdf-btn" onclick="downloadAllocationsPDF()" title="Download the pledges shown (current filter and search) as a PDF"
+                class="shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+                PDF
+              </button>
+            </div>
           </div>
           <div id="alloc-status-chips" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status"></div>
         </div>
@@ -6197,11 +6204,7 @@
 
       const coverage = computeAllocationCoverage();
       const covById = new Map(coverage.map(c => [c.id, c]));
-      const q = (document.getElementById('alloc-search')?.value || '').trim().toLowerCase();
-      const list = allocations
-        .filter(a => allocStatusFilter === 'All' || a.status === allocStatusFilter)
-        .filter(a => !q || `${a.donorName} ${a.careOf} ${a.phoneNo} ${a.receiptNo} ${a.notes} ${formatMaterialsString(a.materials)}`.toLowerCase().includes(q))
-        .sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.updatedAt || '').localeCompare(x.updatedAt || ''));
+      const list = getFilteredAllocations();
 
       const statusCls = {
         Pledged: 'bg-brand-50 text-brand-800 border-brand-200',
@@ -6235,6 +6238,7 @@
               }
               actions.push(`<button type="button" onclick="setAllocationStatus('${a.id}','Pledged')" class="${btn} bg-white hover:bg-slate-50 text-slate-700 border-slate-300">Reopen</button>`);
             }
+            actions.push(`<button type="button" onclick="printAllocation('${a.id}')" class="${btn} bg-white hover:bg-slate-50 text-slate-700 border-slate-300">Print</button>`);
             actions.push(`<button type="button" onclick="deleteAllocation('${a.id}')" class="${btn} ${armed ? 'bg-red-600 hover:bg-red-700 text-white border-red-600' : 'bg-white hover:bg-red-50 text-red-700 border-red-200'}">${armed ? 'Tap again to delete' : 'Delete'}</button>`);
             const linked = a.status === 'Converted' && a.receiptNo
               ? `<span class="text-xs font-semibold text-emerald-700">Receipt No ${escapeHTML(a.receiptNo)}${a.receiptSerial ? ` (#${a.receiptSerial})` : ''}</span>` : '';
@@ -6288,6 +6292,284 @@
               <td class="py-2 px-4 text-right font-mono text-xs tabular-nums text-brand-700 font-semibold">${c.pledged}</td>
               <td class="py-2 px-4 text-right font-mono text-xs tabular-nums font-semibold ${c.free < 0 ? 'text-red-700' : 'text-emerald-700'}">${c.free < 0 ? `${-c.free} over` : c.free}</td>
             </tr>`).join('');
+      }
+    }
+
+    // ---------- print a pledge slip & download the list as PDF ----------
+    // Browsers draw Tamil correctly; jsPDF's built-in fonts can't, so the slip
+    // prints as HTML and the PDF is made of canvas-drawn page images.
+    function getFilteredAllocations() {
+      const q = (document.getElementById('alloc-search')?.value || '').trim().toLowerCase();
+      return allocations
+        .filter(a => allocStatusFilter === 'All' || a.status === allocStatusFilter)
+        .filter(a => !q || `${a.donorName} ${a.careOf} ${a.phoneNo} ${a.receiptNo} ${a.notes} ${formatMaterialsString(a.materials)}`.toLowerCase().includes(q))
+        .sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.updatedAt || '').localeCompare(x.updatedAt || ''));
+    }
+
+    function allocFilterLabel() {
+      const q = (document.getElementById('alloc-search')?.value || '').trim();
+      return `${allocStatusFilter === 'All' ? 'All statuses' : allocStatusFilter}${q ? ` · search "${q}"` : ''}`;
+    }
+
+    function allocNowLabel() {
+      const d = new Date();
+      return `${toDisplayDate(getTodayISO())} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function buildAllocationSlipHTML(a) {
+      const rows = a.materials.map((m, i) => {
+        const cat = allocCatalogItemFor(m);
+        return `<tr><td>${i + 1}</td><td><b>${escapeHTML(m.name)}</b>${cat && cat.ta ? `<div class="ta">${escapeHTML(cat.ta)}</div>` : ''}</td><td class="r">${m.qty}</td><td>${escapeHTML(m.unit)}</td><td class="tick"></td></tr>`;
+      }).join('');
+      const field = (k, v) => (v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '');
+      return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pledge - ${escapeHTML(a.donorName)}</title>
+<style>
+  @page { size: A5; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', 'Noto Sans Tamil', 'Latha', 'Nirmala UI', system-ui, sans-serif; color: #1e1b4b; margin: 0; font-size: 12px; }
+  .head { display: flex; align-items: center; gap: 10px; border-bottom: 3px solid #f59e0b; padding-bottom: 8px; margin-bottom: 10px; }
+  .head img { width: 46px; height: 46px; object-fit: contain; }
+  .head h1 { font-size: 16px; margin: 0; }
+  .head p { margin: 2px 0 0; font-size: 11px; color: #475569; letter-spacing: .04em; text-transform: uppercase; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  .fields th { text-align: left; width: 28%; color: #64748b; font-weight: 600; padding: 3px 0; vertical-align: top; }
+  .fields td { padding: 3px 0; font-weight: 600; }
+  .items { margin-top: 10px; }
+  .items th { background: #eef2ff; text-align: left; padding: 5px 6px; font-size: 11px; border: 1px solid #c7d2fe; }
+  .items td { padding: 5px 6px; border: 1px solid #e2e8f0; vertical-align: top; }
+  .items .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .items .tick { width: 14%; }
+  .ta { color: #475569; font-size: 11px; }
+  .notes { margin-top: 8px; font-size: 11px; color: #334155; }
+  .sign { display: flex; justify-content: space-between; margin-top: 36px; font-size: 11px; color: #475569; }
+  .sign div { border-top: 1px solid #94a3b8; padding-top: 4px; width: 42%; text-align: center; }
+  .foot { margin-top: 12px; font-size: 9px; color: #94a3b8; text-align: right; }
+</style></head><body>
+  <div class="head">${SANGAM_LOGO_URL ? `<img src="${SANGAM_LOGO_URL}" alt="">` : ''}<div><h1>Sri Ayyappa Swami Seva Sangam</h1><p>Material Pledge Slip</p></div></div>
+  <table class="fields">
+    ${field('Donor', escapeHTML(a.donorName))}
+    ${field('C/o', escapeHTML(a.careOf))}
+    ${field('Phone', escapeHTML(a.phoneNo))}
+    ${field('Date pledged', toDisplayDate(a.date))}
+    ${field('Status', escapeHTML(a.status) + (a.receiptNo ? ` · Receipt No ${escapeHTML(a.receiptNo)}` : ''))}
+    ${field('Pledge ID', escapeHTML(a.id))}
+  </table>
+  <table class="items"><thead><tr><th>#</th><th>Item</th><th class="r">Qty</th><th>Unit</th><th>Received</th></tr></thead><tbody>${rows}</tbody></table>
+  ${a.notes ? `<div class="notes"><b>Notes:</b> ${escapeHTML(a.notes)}</div>` : ''}
+  <div class="sign"><div>Donor signature</div><div>For the Sangam</div></div>
+  <div class="foot">Printed ${allocNowLabel()}</div>
+</body></html>`;
+    }
+
+    function printHTMLDocument(html) {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+      document.body.appendChild(frame);
+      const doc = frame.contentWindow.document;
+      doc.open();
+      doc.write(html);
+      doc.close();
+      const go = () => {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (e) {
+          showToast('Could not open the print dialog on this device.', 'error');
+        }
+        setTimeout(() => frame.remove(), 60000);
+      };
+      const imgs = Array.from(doc.images || []);
+      Promise.all(imgs.map(img => (img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }))))
+        .then(() => setTimeout(go, 150));
+    }
+
+    function printAllocation(id) {
+      const a = allocations.find(x => x.id === id);
+      if (!a) return;
+      printHTMLDocument(buildAllocationSlipHTML(a));
+    }
+
+    // Lays the filtered list (plus pledged-vs-needed) out on A4 canvas pages.
+    function drawAllocationListPages(list, coverage, logo) {
+      const W = 1240, H = 1754, M = 70, IW = W - M * 2;
+      const FONT = `'Inter', 'Noto Sans Tamil', 'Latha', 'Nirmala UI', system-ui, sans-serif`;
+      const INK = '#1e1b4b', MUTED = '#64748b', LINE = '#e2e8f0', BRAND = '#312e81', SAFFRON = '#f59e0b';
+      const measure = document.createElement('canvas').getContext('2d');
+      const cols = [
+        { key: 'n', title: '#', w: 50 },
+        { key: 'date', title: 'Date', w: 140 },
+        { key: 'donor', title: 'Donor', w: 330 },
+        { key: 'items', title: 'Items pledged', w: 430 },
+        { key: 'status', title: 'Status', w: IW - 50 - 140 - 330 - 430 }
+      ];
+      const LH = 30, PADY = 14;
+      const wrapAll = (texts, w, font) => {
+        measure.font = font;
+        return texts.flatMap(t => wrapCanvasText(measure, t, w - 16));
+      };
+      // block = { h, draw(ctx, y) }
+      const blocks = [];
+      const tableHeader = () => ({
+        h: 46, header: true,
+        draw(ctx, y) {
+          ctx.fillStyle = '#eef2ff';
+          ctx.fillRect(M, y, IW, 46);
+          ctx.fillStyle = BRAND;
+          ctx.font = `700 22px ${FONT}`;
+          let x = M;
+          cols.forEach(c => { ctx.fillText(c.title, x + 8, y + 30); x += c.w; });
+        }
+      });
+      list.forEach((a, idx) => {
+        const cells = {
+          n: wrapAll([String(idx + 1)], cols[0].w, `500 22px ${FONT}`),
+          date: wrapAll([toDisplayDate(a.date)], cols[1].w, `500 22px ${FONT}`),
+          donor: [
+            ...wrapAll([a.donorName], cols[2].w, `700 23px ${FONT}`).map(t => ({ t, f: `700 23px ${FONT}`, c: INK })),
+            ...wrapAll([[a.careOf ? `C/o ${a.careOf}` : '', a.phoneNo].filter(Boolean).join(' · ')].filter(Boolean), cols[2].w, `400 20px ${FONT}`).map(t => ({ t, f: `400 20px ${FONT}`, c: MUTED })),
+            ...(a.notes ? wrapAll([a.notes], cols[2].w, `italic 400 19px ${FONT}`).map(t => ({ t, f: `italic 400 19px ${FONT}`, c: MUTED })) : [])
+          ],
+          items: a.materials.flatMap(m => {
+            const cat = allocCatalogItemFor(m);
+            return [
+              ...wrapAll([`${m.name} — ${m.qty} ${m.unit}`], cols[3].w, `600 21px ${FONT}`).map(t => ({ t, f: `600 21px ${FONT}`, c: INK })),
+              ...(cat && cat.ta ? wrapAll([cat.ta], cols[3].w, `400 18px ${FONT}`).map(t => ({ t, f: `400 18px ${FONT}`, c: MUTED })) : [])
+            ];
+          }),
+          status: wrapAll([a.status, a.receiptNo ? `Rcpt ${a.receiptNo}` : ''].filter(Boolean), cols[4].w, `600 20px ${FONT}`)
+        };
+        const lines = Math.max(cells.n.length, cells.date.length, cells.donor.length, cells.items.length, cells.status.length);
+        const h = lines * LH + PADY * 2;
+        blocks.push({
+          h,
+          draw(ctx, y) {
+            ctx.strokeStyle = LINE;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(M, y + h); ctx.lineTo(M + IW, y + h); ctx.stroke();
+            let x = M;
+            cols.forEach(c => {
+              const arr = cells[c.key];
+              arr.forEach((ln, i) => {
+                const o = typeof ln === 'string' ? { t: ln, f: `500 21px ${FONT}`, c: c.key === 'status' ? (a.status === 'Converted' ? '#047857' : a.status === 'Cancelled' ? MUTED : BRAND) : INK } : ln;
+                ctx.font = o.f;
+                ctx.fillStyle = o.c;
+                ctx.fillText(o.t, x + 8, y + PADY + 22 + i * LH);
+              });
+              x += c.w;
+            });
+          }
+        });
+      });
+
+      const covRows = coverage.filter(c => c.pledged > 0).sort((x, y) => x.id - y.id);
+      const covBlocks = [];
+      if (covRows.length) {
+        const ccols = [{ t: 'Item', w: 600 }, { t: 'Needed', w: 170, r: true }, { t: 'Pledged', w: 170, r: true }, { t: 'Open', w: IW - 940, r: true }];
+        covBlocks.push({ h: 90, draw(ctx, y) { ctx.fillStyle = INK; ctx.font = `700 28px ${FONT}`; ctx.fillText('Pledged vs still needed (open pledges)', M, y + 60); } });
+        const covHead = {
+          h: 44, header: true,
+          draw(ctx, y) {
+            ctx.fillStyle = '#eef2ff'; ctx.fillRect(M, y, IW, 44);
+            ctx.fillStyle = BRAND; ctx.font = `700 21px ${FONT}`;
+            let x = M;
+            ccols.forEach(c => { ctx.textAlign = c.r ? 'right' : 'left'; ctx.fillText(c.t, c.r ? x + c.w - 8 : x + 8, y + 29); x += c.w; });
+            ctx.textAlign = 'left';
+          }
+        };
+        covBlocks.push(covHead);
+        covRows.forEach(c => covBlocks.push({
+          h: 42, headerRef: covHead,
+          draw(ctx, y) {
+            const vals = [`${c.en}${c.ta ? '  ' + c.ta : ''}`, `${c.pending} ${c.unit}`, String(c.pledged), c.free < 0 ? `${-c.free} over` : String(c.free)];
+            let x = M;
+            ccols.forEach((col, i) => {
+              ctx.textAlign = col.r ? 'right' : 'left';
+              ctx.font = i === 0 ? `600 20px ${FONT}` : `600 20px ${FONT}`;
+              ctx.fillStyle = i === 3 ? (c.free < 0 ? '#b91c1c' : '#047857') : i === 2 ? BRAND : INK;
+              measure.font = ctx.font;
+              const txt = i === 0 ? wrapCanvasText(measure, vals[0], col.w - 16)[0] : vals[i];
+              ctx.fillText(txt, col.r ? x + col.w - 8 : x + 8, y + 28);
+              x += col.w;
+            });
+            ctx.textAlign = 'left';
+            ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(M, y + 42); ctx.lineTo(M + IW, y + 42); ctx.stroke();
+          }
+        }));
+      }
+
+      // paginate
+      const HEAD_H = 200, FOOT_H = 60;
+      const pages = [];
+      let cur = null;
+      const newPage = (first) => { cur = { blocks: [], y: first ? M + HEAD_H : M + 20 }; pages.push(cur); };
+      newPage(true);
+      const th = tableHeader();
+      const place = (b, repeatHeader) => {
+        if (cur.y + b.h > H - M - FOOT_H) {
+          newPage(false);
+          if (repeatHeader) { cur.blocks.push({ b: repeatHeader, y: cur.y }); cur.y += repeatHeader.h; }
+        }
+        cur.blocks.push({ b, y: cur.y });
+        cur.y += b.h;
+      };
+      place(th);
+      if (list.length === 0) place({ h: 80, draw(ctx, y) { ctx.fillStyle = MUTED; ctx.font = `500 22px ${FONT}`; ctx.fillText('No pledges match this filter.', M + 8, y + 50); } });
+      blocks.forEach(b => place(b, th));
+      covBlocks.forEach(b => place(b, b.headerRef || null));
+
+      return pages.map((pg, pi) => {
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+        ctx.textBaseline = 'alphabetic';
+        if (pi === 0) {
+          let tx = M;
+          if (logo) { ctx.drawImage(logo, M, M - 6, 96, 96 * (logo.height / logo.width || 1)); tx = M + 116; }
+          ctx.fillStyle = INK; ctx.font = `800 36px ${FONT}`;
+          ctx.fillText('Sri Ayyappa Swami Seva Sangam', tx, M + 34);
+          ctx.fillStyle = BRAND; ctx.font = `700 26px ${FONT}`;
+          ctx.fillText('Material Allocations (Pledges)', tx, M + 72);
+          ctx.fillStyle = MUTED; ctx.font = `500 20px ${FONT}`;
+          const open = list.filter(a => a.status === 'Pledged').length;
+          ctx.fillText(`${allocFilterLabel()} · ${list.length} pledge${list.length === 1 ? '' : 's'} (${open} open) · Generated ${allocNowLabel()}`, tx, M + 104);
+          ctx.fillStyle = SAFFRON; ctx.fillRect(M, M + 130, IW, 6);
+        }
+        pg.blocks.forEach(({ b, y }) => b.draw(ctx, y));
+        ctx.fillStyle = MUTED; ctx.font = `500 18px ${FONT}`; ctx.textAlign = 'right';
+        ctx.fillText(`Page ${pi + 1} of ${pages.length}`, W - M, H - M + 20);
+        ctx.textAlign = 'left';
+        return cv;
+      });
+    }
+
+    async function downloadAllocationsPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF library is still loading. Try again in a moment.', 'error');
+        return;
+      }
+      const list = getFilteredAllocations();
+      const btn = document.getElementById('alloc-pdf-btn');
+      if (btn) btn.disabled = true;
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const logo = await loadSangamLogo();
+        const pages = drawAllocationListPages(list, computeAllocationCoverage(), logo);
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        pages.forEach((cv, i) => {
+          if (i > 0) doc.addPage();
+          doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+        });
+        const tag = allocStatusFilter === 'All' ? 'all' : allocStatusFilter.toLowerCase();
+        doc.save(`pledges-${tag}-${getTodayISO()}.pdf`);
+        showToast(`Downloaded ${list.length} pledge${list.length === 1 ? '' : 's'} as PDF`);
+      } catch (e) {
+        showToast(`Could not make the PDF: ${e.message}`, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
