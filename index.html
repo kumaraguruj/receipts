@@ -1229,12 +1229,14 @@
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-display font-bold text-sm text-slatex-900">Pledged vs still needed</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display font-bold text-sm text-slatex-900 mr-auto">Pledged vs still needed</h3>
               <div class="inline-flex p-0.5 rounded-lg bg-slate-100 border border-slate-200" role="group" aria-label="Rows to show">
                 <button type="button" data-cov-mode="pledged" onclick="setAllocCoverageMode('pledged')">Pledged</button>
                 <button type="button" data-cov-mode="all" onclick="setAllocCoverageMode('all')">All needed</button>
               </div>
+              <button type="button" onclick="printAllocationCoverage()" title="Print this table (current view)"
+                class="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-semibold transition cursor-pointer">Print</button>
             </div>
             <p id="alloc-coverage-totals" class="text-[11px] font-semibold text-slate-600 mt-1"></p>
             <p class="text-[11px] text-slate-500">Open pledges only. "Open" is what is still needed after receipts and pledges. Updates as pledges, receipts and the sheet change.</p>
@@ -6382,6 +6384,54 @@
       const imgs = Array.from(doc.images || []);
       Promise.all(imgs.map(img => (img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }))))
         .then(() => setTimeout(go, 150));
+    }
+
+    function printAllocationCoverage() {
+      const coverage = computeAllocationCoverage();
+      const showAll = allocCoverageMode === 'all';
+      const rows = (showAll ? coverage.filter(c => c.pending > 0 || c.pledged > 0) : coverage.filter(c => c.pledged > 0))
+        .sort((x, y) => x.id - y.id);
+      const pledgedN = coverage.filter(c => c.pledged > 0).length;
+      const overN = coverage.filter(c => c.pledged > 0 && c.free < 0).length;
+      const unpledged = coverage.filter(c => c.pending > 0 && c.pledged === 0).length;
+      const body = rows.length === 0
+        ? '<tr><td colspan="6" class="empty">No items to show.</td></tr>'
+        : rows.map((c, i) => `<tr>
+            <td>${i + 1}</td>
+            <td><b>${escapeHTML(c.en)}</b>${c.ta ? `<div class="ta">${escapeHTML(c.ta)}</div>` : ''}</td>
+            <td class="r">${c.pending} ${escapeHTML(c.unit)}</td>
+            <td class="r pl">${c.pledged || '—'}</td>
+            <td class="r ${c.free < 0 ? 'over' : 'ok'}">${c.free < 0 ? `${-c.free} over` : c.free}</td>
+            <td class="r">${c.pledgeCount || ''}</td>
+          </tr>`).join('');
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pledged vs still needed</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', 'Noto Sans Tamil', 'Latha', 'Nirmala UI', system-ui, sans-serif; color: #1e1b4b; margin: 0; font-size: 12px; }
+  .head { display: flex; align-items: center; gap: 10px; border-bottom: 3px solid #f59e0b; padding-bottom: 8px; margin-bottom: 8px; }
+  .head img { width: 46px; height: 46px; object-fit: contain; }
+  .head h1 { font-size: 17px; margin: 0; }
+  .head p { margin: 2px 0 0; font-size: 12px; color: #312e81; font-weight: 700; }
+  .meta { font-size: 11px; color: #475569; margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th { background: #eef2ff; text-align: left; padding: 5px 6px; font-size: 11px; border: 1px solid #c7d2fe; }
+  td { padding: 4px 6px; border: 1px solid #e2e8f0; vertical-align: top; }
+  .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ta { color: #475569; font-size: 11px; }
+  .pl { color: #312e81; font-weight: 600; }
+  .ok { color: #047857; font-weight: 600; }
+  .over { color: #b91c1c; font-weight: 700; }
+  .empty { text-align: center; color: #64748b; padding: 16px; }
+</style></head><body>
+  <div class="head">${SANGAM_LOGO_URL ? `<img src="${SANGAM_LOGO_URL}" alt="">` : ''}<div><h1>Sri Ayyappa Swami Seva Sangam</h1><p>Pledged vs still needed ${showAll ? '(all needed items)' : '(pledged items)'}</p></div></div>
+  <p class="meta">${pledgedN} items pledged · ${overN} over · ${unpledged} not pledged yet · open pledges only · printed ${allocNowLabel()}</p>
+  <table><thead><tr><th>#</th><th>Item</th><th class="r">Needed</th><th class="r">Pledged</th><th class="r">Open</th><th class="r">Donors</th></tr></thead>
+  <tbody>${body}</tbody></table>
+</body></html>`;
+      printHTMLDocument(html);
     }
 
     function printAllocation(id) {
