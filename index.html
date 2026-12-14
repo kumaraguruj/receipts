@@ -120,10 +120,57 @@
       input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea { font-size: 16px !important; }
     }
 
+
+    /* Multi-select filter dropdowns (checkbox list, none checked = All) */
+    .ms { position: relative; min-width: 0; }
+    .ms-btn { display: flex; align-items: center; gap: .4rem; width: 100%; min-height: 40px; padding: .375rem .6rem .375rem .75rem;
+      border-radius: .5rem; background: #fff; border: 1px solid #CBD5E1; font-size: .75rem; font-weight: 500; color: #334155;
+      text-align: left; cursor: pointer; }
+    .ms-dash .ms-btn { background: #F8FAFC; }
+    .ms-btn:hover { border-color: #A5B4FC; }
+    .ms-btn:focus-visible, .ms.ms-open .ms-btn { outline: none; border-color: #4338CA; box-shadow: 0 0 0 3px rgba(99,102,241,.18); background: #fff; }
+    .ms.ms-active .ms-btn { border-color: #818CF8; background: #EEF2FF; color: #312E81; font-weight: 600; }
+    .ms-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-badge { flex: none; min-width: 1.25rem; height: 1.25rem; padding: 0 .35rem; border-radius: 9999px; background: #4338CA; color: #fff;
+      font-size: 10px; font-weight: 700; line-height: 1.25rem; text-align: center; }
+    .ms-chev { flex: none; width: 16px; height: 16px; color: #64748B; transition: transform .15s ease; }
+    .ms.ms-open .ms-chev { transform: rotate(180deg); }
+    .ms-panel { position: fixed; z-index: 60; width: 17rem; max-width: calc(100vw - 1rem); display: flex; flex-direction: column;
+      max-height: min(24rem, 70vh); background: #fff; border: 1px solid #E2E8F0; border-radius: .75rem;
+      box-shadow: 0 18px 40px -12px rgba(30,27,75,.35); overflow: hidden; }
+    .ms-panel[hidden], .ms-backdrop[hidden] { display: none; }
+    .ms-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid #F1F5F9; }
+    .ms-title { font-size: .75rem; font-weight: 700; color: #0F172A; }
+    .ms-head-actions { display: flex; gap: .25rem; }
+    .ms-link { font-size: .7rem; font-weight: 600; color: #4338CA; padding: .3rem .45rem; border-radius: .375rem; cursor: pointer; background: none; border: 0; }
+    .ms-link:hover { background: #EEF2FF; }
+    .ms-search { margin: .5rem .75rem 0; padding: .45rem .6rem; border: 1px solid #CBD5E1; border-radius: .5rem; font-size: .75rem; }
+    .ms-search:focus { outline: none; border-color: #4338CA; }
+    .ms-list { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: .35rem; }
+    .ms-opt { display: flex; align-items: center; gap: .6rem; padding: .5rem .5rem; border-radius: .45rem; font-size: .8rem; color: #1E293B; cursor: pointer; user-select: none; }
+    .ms-opt:hover { background: #F8FAFC; }
+    .ms-opt input { width: 16px; height: 16px; flex: none; accent-color: #4338CA; cursor: pointer; }
+    .ms-opt.ms-checked { background: #EEF2FF; color: #312E81; font-weight: 600; }
+    .ms-empty { padding: .75rem; font-size: .75rem; color: #94A3B8; text-align: center; }
+    .ms-foot { display: none; }
+    .ms-backdrop { position: fixed; inset: 0; z-index: 59; background: rgba(15,23,42,.35); }
+    @media (min-width: 640px) { .ms-backdrop { background: transparent; } }
+    @media (min-width: 1024px) { .dash-filters > .ms { width: 13.5rem; } }
+    /* Phones: the list opens as a bottom sheet above the nav bar */
+    @media (max-width: 639px) {
+      .ms-panel { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; max-height: 75vh;
+        border-radius: 1rem 1rem 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .ms-opt { padding: .7rem .6rem; font-size: .9rem; }
+      .ms-opt input { width: 20px; height: 20px; }
+      .ms-search { font-size: 16px; }
+      .ms-foot { display: flex; gap: .5rem; padding: .6rem .75rem .75rem; border-top: 1px solid #F1F5F9; }
+      .ms-done { flex: 1; min-height: 44px; border-radius: .6rem; background: #4338CA; color: #fff; font-weight: 700; font-size: .85rem; border: 0; }
+    }
+
     /* Executive Dashboard on phones */
     @media (max-width: 639px) {
       .dash-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .dash-filters > select:first-child,
+      .dash-filters > .ms:first-child,
       .dash-filters > button[onclick^="downloadDashboard"],
       .dash-filters > #dash-reset-filter-btn { grid-column: 1 / -1; }
       .dash-filters > button { white-space: normal; }
@@ -644,36 +691,19 @@
           </div>
 
           <div>
-            <select id="all-rcpt-filter-mode" onchange="renderAllReceiptsTab()"
-              class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:border-brand-700">
-              <option value="ALL">All Modes</option>
-              <option value="Cash">Cash</option>
-              <option value="Online">Online</option>
-              <option value="Cheque">Cheque</option>
-              <option value="Annadhanam">Annadhanam</option>
-              <option value="Pooja Items">Pooja Items</option>
-            </select>
+            <div class="ms" id="all-rcpt-filter-mode" data-all="All Modes" data-noun="Modes" data-search="0" data-onchange="renderAllReceiptsTab"></div>
           </div>
 
           <div>
-            <select id="all-rcpt-filter-careoff" onchange="renderAllReceiptsTab()"
-              class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:border-brand-700">
-              <option value="ALL">All Careoffs</option>
-            </select>
+            <div class="ms" id="all-rcpt-filter-careoff" data-all="All Careoffs" data-noun="Careoffs" data-search="1" data-onchange="renderAllReceiptsTab"></div>
           </div>
 
           <div>
-            <select id="all-rcpt-filter-book" onchange="renderAllReceiptsTab()"
-              class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:border-brand-700">
-              <option value="ALL">All 20 Books (001-1000)</option>
-            </select>
+            <div class="ms" id="all-rcpt-filter-book" data-all="All 20 Books (001-1000)" data-noun="Books" data-search="1" data-onchange="renderAllReceiptsTab"></div>
           </div>
 
           <div>
-            <select id="all-rcpt-filter-date" onchange="renderAllReceiptsTab()"
-              class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:border-brand-700">
-              <option value="ALL">All Dates</option>
-            </select>
+            <div class="ms" id="all-rcpt-filter-date" data-all="All Dates" data-noun="Dates" data-search="1" data-onchange="renderAllReceiptsTab"></div>
           </div>
         </div>
 
@@ -722,20 +752,11 @@
         </div>
 
         <div class="dash-filters grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
-          <select id="dash-filter-careoff" onchange="renderDashboardView()"
-            class="w-full lg:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:bg-white focus:border-brand-700">
-            <option value="ALL">All Careoffs</option>
-          </select>
+          <div class="ms ms-dash" id="dash-filter-careoff" data-all="All Careoffs" data-noun="Careoffs" data-search="1" data-onchange="renderDashboardView"></div>
 
-          <select id="dash-filter-book" onchange="renderDashboardView()"
-            class="w-full lg:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:bg-white focus:border-brand-700">
-            <option value="ALL">All 20 Books (001-1000)</option>
-          </select>
+          <div class="ms ms-dash" id="dash-filter-book" data-all="All 20 Books (001-1000)" data-noun="Books" data-search="1" data-onchange="renderDashboardView"></div>
 
-          <select id="dash-filter-date" onchange="renderDashboardView()"
-            class="w-full lg:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:bg-white focus:border-brand-700">
-            <option value="ALL">All Dates</option>
-          </select>
+          <div class="ms ms-dash" id="dash-filter-date" data-all="All Dates" data-noun="Dates" data-search="1" data-onchange="renderDashboardView"></div>
 
           <button type="button" onclick="resetDashboardFilters()" id="dash-reset-filter-btn"
             class="hidden w-full sm:w-auto min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
@@ -2626,44 +2647,275 @@
       `).join('');
     }
 
-    function populateAllReceiptsFilters() {
-      const careoffSel = document.getElementById('all-rcpt-filter-careoff');
-      const bookSel = document.getElementById('all-rcpt-filter-book');
-      const dateSel = document.getElementById('all-rcpt-filter-date');
-      if (!careoffSel || !bookSel || !dateSel) return;
 
-      const curCareoff = careoffSel.value;
-      const curBook = bookSel.value;
-      const curDate = dateSel.value;
+    // =========================================================================
+    // MULTI-SELECT FILTER DROPDOWNS (none checked = All)
+    // =========================================================================
+    const MS_STATE = {};
+    let msOpenId = null;
+    const MS_CHEVRON = '<svg class="ms-chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>';
 
+    function msEnsure(id) {
+      if (MS_STATE[id]) return MS_STATE[id];
+      const root = document.getElementById(id);
+      if (!root) return null;
+      const st = {
+        id, root,
+        allLabel: root.dataset.all || 'All',
+        noun: root.dataset.noun || 'selected',
+        searchable: root.dataset.search === '1',
+        onChange: root.dataset.onchange || '',
+        options: [], sig: '', selected: new Set()
+      };
+      root.innerHTML = `<button type="button" class="ms-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-panel">
+          <span class="ms-label">${escapeHTML(st.allLabel)}</span><span class="ms-badge" hidden></span>${MS_CHEVRON}</button>`;
+      const panel = document.createElement('div');
+      panel.className = 'ms-panel';
+      panel.id = `${id}-panel`;
+      panel.hidden = true;
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', st.allLabel.replace(/^All\s+/, '') + ' filter');
+      panel.innerHTML = `
+        <div class="ms-head">
+          <span class="ms-title">${escapeHTML(st.allLabel.replace(/^All\s+(\d+\s+)?/, '').replace(/\s*\(.*\)$/, ''))}</span>
+          <span class="ms-head-actions">
+            <button type="button" class="ms-link" data-ms-act="all">Select all</button>
+            <button type="button" class="ms-link" data-ms-act="clear">Clear</button>
+          </span>
+        </div>
+        ${st.searchable ? `<input type="search" class="ms-search" placeholder="Search..." autocomplete="off" />` : ''}
+        <div class="ms-list" role="listbox" aria-multiselectable="true"></div>
+        <div class="ms-foot"><button type="button" class="ms-done" data-ms-act="done">Done</button></div>`;
+      document.body.appendChild(panel);
+      st.panel = panel;
+      st.list = panel.querySelector('.ms-list');
+      st.search = panel.querySelector('.ms-search');
+
+      root.querySelector('.ms-btn').addEventListener('click', () => (msOpenId === id ? msClose() : msOpen(id)));
+      panel.addEventListener('change', (e) => {
+        const cb = e.target.closest('input[type=checkbox]');
+        if (!cb) return;
+        if (cb.checked) st.selected.add(cb.value); else st.selected.delete(cb.value);
+        cb.closest('.ms-opt')?.classList.toggle('ms-checked', cb.checked);
+        msCommit(st);
+      });
+      panel.addEventListener('click', (e) => {
+        const act = e.target.closest('[data-ms-act]')?.dataset.msAct;
+        if (!act) return;
+        if (act === 'done') { msClose(); return; }
+        if (act === 'clear') st.selected.clear();
+        if (act === 'all') {
+          // "Select all" picks the options currently visible (respects the search box)
+          st.list.querySelectorAll('.ms-opt:not([hidden]) input').forEach(cb => st.selected.add(cb.value));
+        }
+        msSyncChecks(st);
+        msCommit(st);
+      });
+      if (st.search) st.search.addEventListener('input', () => msApplySearch(st));
+      MS_STATE[id] = st;
+      return st;
+    }
+
+    function msApplySearch(st) {
+      const q = (st.search?.value || '').trim().toLowerCase();
+      let shown = 0;
+      st.list.querySelectorAll('.ms-opt').forEach(opt => {
+        const hit = !q || opt.dataset.label.includes(q);
+        opt.hidden = !hit;
+        if (hit) shown++;
+      });
+      let empty = st.list.querySelector('.ms-empty');
+      if (!shown) {
+        if (!empty) { empty = document.createElement('div'); empty.className = 'ms-empty'; st.list.appendChild(empty); }
+        empty.textContent = st.options.length ? 'No matches' : 'Nothing to filter yet';
+      } else if (empty) empty.remove();
+    }
+
+    function msSyncChecks(st) {
+      st.list.querySelectorAll('input[type=checkbox]').forEach(cb => {
+        cb.checked = st.selected.has(cb.value);
+        cb.closest('.ms-opt')?.classList.toggle('ms-checked', cb.checked);
+      });
+    }
+
+    function msUpdateButton(st) {
+      const labelEl = st.root.querySelector('.ms-label');
+      const badge = st.root.querySelector('.ms-badge');
+      const picked = st.options.filter(o => st.selected.has(o.value));
+      let text = st.allLabel;
+      if (picked.length === 1) text = picked[0].label;
+      else if (picked.length > 1) text = `${picked.length} ${st.noun}`;
+      labelEl.textContent = text;
+      st.root.querySelector('.ms-btn').title = picked.length ? picked.map(o => o.label).join(', ') : st.allLabel;
+      badge.hidden = picked.length < 2;
+      badge.textContent = picked.length;
+      st.root.classList.toggle('ms-active', picked.length > 0);
+    }
+
+    function msCommit(st) {
+      msUpdateButton(st);
+      const fn = st.onChange && window[st.onChange];
+      if (typeof fn === 'function') fn();
+    }
+
+    // options: [{ value, label }]. Re-renders only when the option list changes, so the
+    // 5-second auto-pull never resets an open list or its scroll position.
+    function msSetOptions(id, options) {
+      const st = msEnsure(id);
+      if (!st) return;
+      const opts = options.map(o => ({ value: String(o.value), label: String(o.label) }));
+      const sig = JSON.stringify(opts);
+      if (sig === st.sig) { msUpdateButton(st); return; }
+      st.sig = sig;
+      st.options = opts;
+      const valid = new Set(opts.map(o => o.value));
+      Array.from(st.selected).forEach(v => { if (!valid.has(v)) st.selected.delete(v); });
+      st.list.innerHTML = opts.map(o => {
+        const on = st.selected.has(o.value);
+        return `<label class="ms-opt${on ? ' ms-checked' : ''}" data-label="${escapeHTML(o.label.toLowerCase())}">
+          <input type="checkbox" value="${escapeHTML(o.value)}"${on ? ' checked' : ''} /><span>${escapeHTML(o.label)}</span></label>`;
+      }).join('');
+      msApplySearch(st);
+      msUpdateButton(st);
+    }
+
+    // Selected values as an array; empty array means "All".
+    function msValues(id) {
+      const st = msEnsure(id);
+      return st ? Array.from(st.selected) : [];
+    }
+
+    // Set or toggle without firing onChange (callers re-render themselves).
+    function msSetValues(id, values) {
+      const st = msEnsure(id);
+      if (!st) return;
+      st.selected = new Set((values || []).map(String));
+      msSyncChecks(st);
+      msUpdateButton(st);
+    }
+
+    function msToggleValue(id, value) {
+      const st = msEnsure(id);
+      if (!st) return;
+      const v = String(value);
+      if (st.selected.has(v)) st.selected.delete(v); else st.selected.add(v);
+      msSyncChecks(st);
+      msUpdateButton(st);
+    }
+
+    function msSummary(id) {
+      const st = msEnsure(id);
+      if (!st || !st.selected.size) return '';
+      return st.options.filter(o => st.selected.has(o.value)).map(o => o.label).join(', ');
+    }
+
+    function msPosition(st) {
+      if (!st || st.panel.hidden || window.innerWidth < 640) return;
+      const r = st.root.getBoundingClientRect();
+      const pw = st.panel.offsetWidth;
+      const ph = st.panel.offsetHeight;
+      let left = Math.min(r.left, window.innerWidth - pw - 8);
+      left = Math.max(8, left);
+      let top = r.bottom + 6;
+      if (top + ph > window.innerHeight - 8 && r.top - ph - 6 > 8) top = r.top - ph - 6;
+      st.panel.style.left = `${left}px`;
+      st.panel.style.top = `${top}px`;
+    }
+
+    let msBackdrop = null;
+    function msOpen(id) {
+      msClose();
+      const st = msEnsure(id);
+      if (!st) return;
+      if (!msBackdrop) {
+        msBackdrop = document.createElement('div');
+        msBackdrop.className = 'ms-backdrop';
+        msBackdrop.hidden = true;
+        msBackdrop.addEventListener('click', msClose);
+        document.body.appendChild(msBackdrop);
+      }
+      msBackdrop.hidden = false;
+      st.panel.hidden = false;
+      st.root.classList.add('ms-open');
+      st.root.querySelector('.ms-btn').setAttribute('aria-expanded', 'true');
+      msOpenId = id;
+      msPosition(st);
+      if (window.innerWidth >= 640) (st.search || st.list.querySelector('input'))?.focus({ preventScroll: true });
+    }
+
+    function msClose() {
+      if (!msOpenId) return;
+      const st = MS_STATE[msOpenId];
+      msOpenId = null;
+      if (msBackdrop) msBackdrop.hidden = true;
+      if (!st) return;
+      st.panel.hidden = true;
+      st.root.classList.remove('ms-open');
+      st.root.querySelector('.ms-btn').setAttribute('aria-expanded', 'false');
+      if (st.search && st.search.value) { st.search.value = ''; msApplySearch(st); }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && msOpenId) {
+        const btn = MS_STATE[msOpenId]?.root.querySelector('.ms-btn');
+        msClose();
+        btn?.focus();
+      }
+    });
+    window.addEventListener('resize', () => msOpenId && msPosition(MS_STATE[msOpenId]));
+    window.addEventListener('scroll', (e) => {
+      if (!msOpenId) return;
+      const st = MS_STATE[msOpenId];
+      if (st && st.panel.contains(e.target)) return;
+      msPosition(st);
+    }, true);
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.ms[data-all]').forEach(el => msEnsure(el.id));
+    });
+
+    const RECEIPT_MODE_OPTIONS = ['Cash', 'Online', 'Cheque', 'Annadhanam', 'Pooja Items'];
+
+    function getFilterOptionLists() {
       const careoffs = Array.from(new Set([...CAREOFF_CATALOG, ...receipts.map(r => r.careOf).filter(Boolean)]));
-      careoffSel.innerHTML = '<option value="ALL">All Careoffs</option>' +
-        careoffs.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
-      if (careoffs.includes(curCareoff)) careoffSel.value = curCareoff;
-
-      bookSel.innerHTML = '<option value="ALL">All 20 Books (001-1000)</option>' +
-        RECEIPT_BOOKS.map(b => `<option value="${b.bookNo}">${b.label}</option>`).join('');
-      if (curBook && curBook !== 'ALL') bookSel.value = curBook;
-
       const dates = Array.from(new Set(receipts.map(r => r.date).filter(Boolean))).sort().reverse();
-      dateSel.innerHTML = '<option value="ALL">All Dates</option>' +
-        dates.map(d => `<option value="${d}">${toDisplayDate(d)}</option>`).join('');
-      if (dates.includes(curDate)) dateSel.value = curDate;
+      const modes = Array.from(new Set([...RECEIPT_MODE_OPTIONS, ...receipts.map(r => r.mode).filter(Boolean)]));
+      return {
+        modes: modes.map(m => ({ value: m, label: m })),
+        careoffs: careoffs.map(c => ({ value: c, label: c })),
+        books: RECEIPT_BOOKS.map(b => ({ value: String(b.bookNo), label: b.label })),
+        dates: dates.map(d => ({ value: d, label: toDisplayDate(d) }))
+      };
+    }
+
+    // Shared matcher: each filter is an array of picked values; an empty array means "All".
+    function receiptMatchesFilters(r, f) {
+      if (f.modes && f.modes.length && !f.modes.includes(r.mode)) return false;
+      if (f.careoffs && f.careoffs.length && !f.careoffs.includes(r.careOf || '')) return false;
+      if (f.dates && f.dates.length && !f.dates.includes(r.date)) return false;
+      if (f.books && f.books.length && !f.books.includes(String(getReceiptBookNumber(r.receiptNo)))) return false;
+      return true;
+    }
+
+    function populateAllReceiptsFilters() {
+      const o = getFilterOptionLists();
+      msSetOptions('all-rcpt-filter-mode', o.modes);
+      msSetOptions('all-rcpt-filter-careoff', o.careoffs);
+      msSetOptions('all-rcpt-filter-book', o.books);
+      msSetOptions('all-rcpt-filter-date', o.dates);
     }
 
     function getFilteredAllReceipts() {
       const withBal = getReceiptsWithRunningBalance();
       const q = (document.getElementById('all-rcpt-search')?.value || '').trim().toLowerCase();
-      const modeFilter = document.getElementById('all-rcpt-filter-mode')?.value || 'ALL';
-      const careoffFilter = document.getElementById('all-rcpt-filter-careoff')?.value || 'ALL';
-      const bookFilter = document.getElementById('all-rcpt-filter-book')?.value || 'ALL';
-      const dateFilter = document.getElementById('all-rcpt-filter-date')?.value || 'ALL';
+      const f = {
+        modes: msValues('all-rcpt-filter-mode'),
+        careoffs: msValues('all-rcpt-filter-careoff'),
+        books: msValues('all-rcpt-filter-book'),
+        dates: msValues('all-rcpt-filter-date')
+      };
 
       return withBal.filter(r => {
-        if (modeFilter !== 'ALL' && r.mode !== modeFilter) return false;
-        if (careoffFilter !== 'ALL' && (r.careOf || '') !== careoffFilter) return false;
-        if (dateFilter !== 'ALL' && r.date !== dateFilter) return false;
-        if (bookFilter !== 'ALL' && String(getReceiptBookNumber(r.receiptNo)) !== bookFilter) return false;
+        if (!receiptMatchesFilters(r, f)) return false;
         if (q) {
           const hay = [
             r.serialNo, r.receiptNo, toDisplayDate(r.date), r.donorName,
@@ -2677,10 +2929,8 @@
 
     function resetAllReceiptsFilters() {
       document.getElementById('all-rcpt-search').value = '';
-      document.getElementById('all-rcpt-filter-mode').value = 'ALL';
-      document.getElementById('all-rcpt-filter-careoff').value = 'ALL';
-      document.getElementById('all-rcpt-filter-book').value = 'ALL';
-      document.getElementById('all-rcpt-filter-date').value = 'ALL';
+      ['all-rcpt-filter-mode', 'all-rcpt-filter-careoff', 'all-rcpt-filter-book', 'all-rcpt-filter-date']
+        .forEach(id => msSetValues(id, []));
       renderAllReceiptsTab();
     }
 
@@ -2744,54 +2994,39 @@
     // 8. EXECUTIVE DASHBOARD ANALYTICS & PDF REPORT GENERATOR
     // =========================================================================
     function populateDashboardFilters() {
-      const careoffSel = document.getElementById('dash-filter-careoff');
-      const bookSel = document.getElementById('dash-filter-book');
-      const dateSel = document.getElementById('dash-filter-date');
-      if (!careoffSel || !bookSel || !dateSel) return;
-
-      const cVal = careoffSel.value;
-      const bVal = bookSel.value;
-      const dVal = dateSel.value;
-
-      const careoffs = Array.from(new Set([...CAREOFF_CATALOG, ...receipts.map(r => r.careOf).filter(Boolean)]));
-      careoffSel.innerHTML = '<option value="ALL">All Careoffs</option>' +
-        careoffs.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
-      if (careoffs.includes(cVal)) careoffSel.value = cVal;
-
-      bookSel.innerHTML = '<option value="ALL">All 20 Books (001-1000)</option>' +
-        RECEIPT_BOOKS.map(b => `<option value="${b.bookNo}">${b.label}</option>`).join('');
-      if (bVal && bVal !== 'ALL') bookSel.value = bVal;
-
-      const dates = Array.from(new Set(receipts.map(r => r.date).filter(Boolean))).sort().reverse();
-      dateSel.innerHTML = '<option value="ALL">All Dates</option>' +
-        dates.map(d => `<option value="${d}">${toDisplayDate(d)}</option>`).join('');
-      if (dates.includes(dVal)) dateSel.value = dVal;
+      const o = getFilterOptionLists();
+      msSetOptions('dash-filter-careoff', o.careoffs);
+      msSetOptions('dash-filter-book', o.books);
+      msSetOptions('dash-filter-date', o.dates);
     }
 
     function getDashboardFilteredReceipts() {
-      const careoff = document.getElementById('dash-filter-careoff')?.value || 'ALL';
-      const book = document.getElementById('dash-filter-book')?.value || 'ALL';
-      const date = document.getElementById('dash-filter-date')?.value || 'ALL';
+      const f = {
+        careoffs: msValues('dash-filter-careoff'),
+        books: msValues('dash-filter-book'),
+        dates: msValues('dash-filter-date')
+      };
+      return receipts.filter(r => receiptMatchesFilters(r, f));
+    }
 
-      return receipts.filter(r => {
-        if (careoff !== 'ALL' && (r.careOf || '') !== careoff) return false;
-        if (date !== 'ALL' && r.date !== date) return false;
-        if (book !== 'ALL' && String(getReceiptBookNumber(r.receiptNo)) !== book) return false;
-        return true;
-      });
+    // One line for the PDF header, e.g. "Careoff: A, B | Books: Book 01 ... | Dates: 01-12-2026"
+    function describeDashboardFilters() {
+      const parts = [
+        ['Careoff', msSummary('dash-filter-careoff')],
+        ['Books', msSummary('dash-filter-book')],
+        ['Dates', msSummary('dash-filter-date')]
+      ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`);
+      return parts.join(' | ');
     }
 
     function resetDashboardFilters() {
-      document.getElementById('dash-filter-careoff').value = 'ALL';
-      document.getElementById('dash-filter-book').value = 'ALL';
-      document.getElementById('dash-filter-date').value = 'ALL';
+      ['dash-filter-careoff', 'dash-filter-book', 'dash-filter-date'].forEach(id => msSetValues(id, []));
       renderDashboardView();
     }
 
+    // Clicking a row in the book-wise table adds or removes that book from the Books filter.
     function filterDashboardByBook(bookNo) {
-      const sel = document.getElementById('dash-filter-book');
-      if (!sel) return;
-      sel.value = sel.value === String(bookNo) ? 'ALL' : String(bookNo);
+      msToggleValue('dash-filter-book', bookNo);
       renderDashboardView();
     }
 
@@ -3163,6 +3398,13 @@
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.text(`Generated: ${new Date().toLocaleString('en-IN')} | Total Records: ${list.length}`, 14, 19);
+      const filterLine = describeDashboardFilters();
+      if (filterLine) {
+        doc.setFontSize(7.5);
+        const fl = doc.splitTextToSize(`Filtered by ${filterLine}`, 182);
+        doc.text(fl.length > 1 ? fl[0].replace(/\s*\S*$/, '') + ' ...' : fl[0], 14, 23.5);
+        doc.setFontSize(9);
+      }
 
       const cards = [
         { title: 'TOTAL COLLECTION', val: pdfMoney(totalAmt), sub: `${list.length} receipts`, color: [30, 64, 175] },
