@@ -3,6 +3,7 @@ import { SuggestionLists } from './components/SuggestionLists';
 import { AllocationsView } from './features/allocations/AllocationsView';
 import { AllReceiptsView } from './features/all-receipts/AllReceiptsView';
 import { DashboardView } from './features/dashboard/DashboardView';
+import { HubView } from './features/hub/HubView';
 import { DeleteReceiptModal } from './features/receipts/DeleteReceiptModal';
 import { ReceiptsView } from './features/receipts/ReceiptsView';
 import { RequirementsView } from './features/requirements/RequirementsView';
@@ -21,6 +22,7 @@ const VIEWS: Record<TabId, ComponentType> = {
   dashboard: DashboardView,
   requirements: RequirementsView,
   allocations: AllocationsView,
+  hub: HubView,
   export: SyncView,
 };
 

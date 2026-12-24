@@ -1,5 +1,6 @@
 import { normalizeAllocation } from '../domain/allocations';
 import { INITIAL_RECEIPTS } from '../domain/catalog';
+import type { SkippedRequirement } from '../domain/issues';
 import { validPageSizes } from '../domain/paging';
 import { normalizeReceipts } from '../domain/receipts';
 import type { Allocation, AllocationOp, CatalogItem, Receipt, ReceiptOp, SheetConfig } from '../domain/types';
@@ -49,11 +50,17 @@ export function clearConfig(): void {
   setState({ config: DEFAULT_CONFIG });
 }
 
-export function setSheetCatalog(items: CatalogItem[]): void {
-  const { catalog, config } = getState();
+export function setSheetCatalog(items: CatalogItem[], skipped: SkippedRequirement[]): void {
+  const { catalog, config, skippedRequirements } = getState();
+  if (!sameJSON(skippedRequirements, skipped)) setState({ skippedRequirements: skipped });
   if (!sameJSON(catalog, items)) setState({ catalog: items });
   setState({ requirementsFromSheet: true });
   writeLocal(KEYS.requirements, { spreadsheetId: config.spreadsheetId, items, at: Date.now() });
+}
+
+export function setHubDismissed(ids: string[]): void {
+  save(KEYS.hubDismissed, ids);
+  setState({ hubDismissed: ids });
 }
 
 export function loadPersisted(): void {
@@ -68,6 +75,7 @@ export function loadPersisted(): void {
   setState({
     config,
     pageSizes: validPageSizes(readLocal<unknown>(KEYS.pageSizes, null)),
+    hubDismissed: readLocalArray<string>(KEYS.hubDismissed),
     receiptOutbox: loadReceiptOutbox(),
     allocationOutbox: loadAllocationOutbox(),
     allocations: readLocalArray<Record<string, unknown>>(KEYS.allocations)

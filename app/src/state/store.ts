@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import type { CoverageMode } from '../domain/allocations';
 import { BUILT_IN_CATALOG } from '../domain/catalog';
+import type { Severity, SkippedRequirement } from '../domain/issues';
 import { NO_FILTERS, type ReceiptFilters } from '../domain/receipts';
 import type { Allocation, AllocationOp, AllocationStatus, CatalogItem, Material, Receipt, ReceiptOp, RequirementStatus, SheetConfig } from '../domain/types';
 import type { ListId } from '../domain/paging';
 import type { ListPage } from './paging';
 import { getTodayISO, toDisplayDate } from '../domain/format';
 
-export type TabId = 'receipts' | 'all-receipts' | 'dashboard' | 'requirements' | 'allocations' | 'export';
+export type TabId = 'receipts' | 'all-receipts' | 'dashboard' | 'requirements' | 'allocations' | 'hub' | 'export';
 export type ToastType = 'success' | 'error' | 'info';
 
 export interface ReceiptDraft {
@@ -86,6 +87,8 @@ export interface AppState {
   allocations: Allocation[];
   catalog: readonly CatalogItem[];
   requirementsFromSheet: boolean;
+  /** Requirements rows of the last sheet read that the app could not use. */
+  skippedRequirements: readonly SkippedRequirement[];
   receiptOutbox: ReceiptOp[];
   allocationOutbox: AllocationOp[];
 
@@ -123,6 +126,8 @@ export interface AppState {
   allocStatus: AllocationStatus | 'All';
   allocSearch: string;
   coverageMode: CoverageMode;
+  hubSeverity: Severity | 'all';
+  hubDismissed: readonly string[];
   listPages: Partial<Record<ListId, ListPage>>;
   pageSizes: Partial<Record<ListId, number>>;
 }
@@ -133,6 +138,7 @@ export const useStore = create<AppState>()(() => ({
   allocations: [],
   catalog: BUILT_IN_CATALOG,
   requirementsFromSheet: false,
+  skippedRequirements: [],
   receiptOutbox: [],
   allocationOutbox: [],
   config: DEFAULT_CONFIG,
@@ -163,6 +169,8 @@ export const useStore = create<AppState>()(() => ({
   allocStatus: 'Pledged',
   allocSearch: '',
   coverageMode: 'pledged',
+  hubSeverity: 'all',
+  hubDismissed: [],
   listPages: {},
   pageSizes: {},
 }));

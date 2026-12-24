@@ -13,6 +13,8 @@ export const KEYS = {
   allocationOutbox: 'sass_gs_alloc_outbox_v1',
   // v2: sizes saved while 25 was the default are left behind, so every device starts at 10.
   pageSizes: 'sass_list_page_sizes_v2',
+  /** Findings marked "Not a problem" in the Predictive Hub, on this device. */
+  hubDismissed: 'sass_hub_dismissed_v1',
 } as const;
 
 export const SESSION_KEYS = {

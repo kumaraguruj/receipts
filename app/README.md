@@ -19,14 +19,15 @@ saved data belongs to the site's origin, and Google sign-in returns to this exac
 
 ## Layout
 
-| Path | Holds |
-| --- | --- |
-| `src/domain` | Pure rules: receipts, books, requirements, allocations, dashboard totals |
-| `src/state` | The store, and what is saved in localStorage |
-| `src/sync` | Google sign-in, reading and writing the sheet, the queue of unsent changes, connection state |
-| `src/actions` | What buttons do: save, delete, convert, back up, send on WhatsApp |
-| `src/features` | One folder per tab, plus `shell` (header, menu, alerts) |
-| `src/print` | Receipt image, PDF reports, printed slips |
+| Path                | Holds                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `src/domain`        | Pure rules: receipts, books, requirements, allocations, dashboard totals                     |
+| `src/domain/issues` | The Predictive Hub's checks on the records, and the corrections they suggest                 |
+| `src/state`         | The store, and what is saved in localStorage                                                 |
+| `src/sync`          | Google sign-in, reading and writing the sheet, the queue of unsent changes, connection state |
+| `src/actions`       | What buttons do: save, delete, convert, back up, send on WhatsApp                            |
+| `src/features`      | One folder per tab, plus `shell` (header, menu, alerts)                                      |
+| `src/print`         | Receipt image, PDF reports, printed slips                                                    |
 
 ## Rules worth knowing
 
@@ -34,3 +35,5 @@ saved data belongs to the site's origin, and Google sign-in returns to this exac
 - Every change is saved on the device and queued before anything is sent. A queue entry goes away only after the sheet confirms it.
 - Rows are found by Serial No, never by position. If two devices pick the same serial, the unsent receipt moves to the next free one.
 - Before an append is retried, the sheet is checked for the row, in case only the answer was lost.
+- The Predictive Hub only reads. A suggested correction opens in the receipt form and is saved by the person; linking an allocation asks twice.
+- A finding's key must change when the data behind it does, so that "Not a problem" (kept per device) never hides a new problem.

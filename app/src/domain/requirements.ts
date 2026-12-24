@@ -1,4 +1,5 @@
 import { round2 } from './format';
+import type { SkippedRequirement } from './issues/requirements';
 import type { CatalogItem, Material, Receipt, RequirementProgress } from './types';
 
 type Catalog = readonly CatalogItem[];
@@ -70,8 +71,14 @@ function parseSheetNumber(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function parseRequirementRows(rows: readonly (readonly unknown[])[]): CatalogItem[] {
-  if (rows.length < 2) return [];
+export interface RequirementRows {
+  items: CatalogItem[];
+  /** Rows that name an item but cannot be used, with their row number in the sheet. */
+  skipped: SkippedRequirement[];
+}
+
+export function parseRequirementRows(rows: readonly (readonly unknown[])[]): RequirementRows {
+  if (rows.length < 2) return { items: [], skipped: [] };
   const head = rows[0]!.map(h =>
     String(h || '')
       .trim()
@@ -91,11 +98,17 @@ export function parseRequirementRows(rows: readonly (readonly unknown[])[]): Cat
     rate: find(/rate|price/, -1),
   };
   const seen = new Set<number>();
-  return rows.slice(1).flatMap(r => {
+  const skipped: SkippedRequirement[] = [];
+  const items = rows.slice(1).flatMap((r, i) => {
     const text = (i: number) => String(r[i] ?? '').trim();
     const id = parseSheetNumber(r[0]);
     const en = text(col.en);
-    if (!id || !en || seen.has(id)) return [];
+    if (!id || !en || seen.has(id)) {
+      const name = en || text(1);
+      const faults = [!id && 'no item number', !en && 'no English name', id && seen.has(id) && `item number ${id}, which another row already uses`];
+      if (name) skipped.push({ row: i + 2, name, reason: faults.filter(Boolean).join(' and ') });
+      return [];
+    }
     seen.add(id);
     return [
       {
@@ -114,4 +127,5 @@ export function parseRequirementRows(rows: readonly (readonly unknown[])[]): Cat
       },
     ];
   });
+  return { items, skipped };
 }

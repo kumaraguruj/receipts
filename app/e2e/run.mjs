@@ -463,12 +463,62 @@ const scenarios = {
     assert.deepEqual(await inner(), [], 'recent receipts, feed');
     await a.click('#view-toggle-table');
     assert.deepEqual(await inner(), [], 'recent receipts, ledger');
-    for (const tab of ['all-receipts', 'dashboard', 'requirements', 'allocations']) {
+    for (const tab of ['all-receipts', 'dashboard', 'requirements', 'allocations', 'hub']) {
       await a.tab(tab);
       if (tab === 'dashboard') await a.check('#dash-show-all-careoffs');
       if (tab === 'allocations') await a.click('[data-cov-mode="all"]');
       assert.deepEqual(await inner(), [], tab);
     }
+    return [a];
+  },
+
+  'hub finds problems, fills in a fix and links an allocation': async sheet => {
+    sheet.tabs.Requirements.push(['', 'கருணை கிழங்கு', '20']);
+    const row = (serial, no, date, donor, careof, note, mode, amount, materials) =>
+      sheet.tabs.Receipts.push([serial, no, date, donor, careof, '', note, '', mode, amount, materials, '']);
+    row(3, '103', '25-11-2026', 'Charlie', '', '', 'Cash', 100, '');
+    row(4, '104', '18-11-2026', 'Delta', '', '3 kg toor dal', 'Annadhanam', 0, '');
+    row(5, '106', '19-11-2026', 'Echo Stores', '', '', 'Annadhanam', 0, 'Toor Dal - 20 kg');
+    sheet.tabs.Allocations = [
+      ['Allocation ID', 'Date', 'Donor', 'Care Of', 'Phone', 'Materials', 'Status', 'Receipt No', 'Receipt Serial', 'Notes', 'Updated At'],
+      ['AL-1', '18-11-2026', 'Echo', '', '', 'Toor Dal - 25 kg', 'Pledged', '', '', '', ''],
+    ];
+    sheet.ids.Allocations = 9;
+    const a = await device(sheet, { viewport: { width: 390, height: 844 } });
+    await until('rows read', async () => (await a.receiptNos()).includes('106'));
+    await a.tab('hub');
+    const card = id => a.locator(`[data-issue="${id}"]`);
+    await until('allocations read', () => card('alloc-arrived').isVisible());
+    assert.match(await card('req-skipped').textContent(), /Row 4 of the Requirements tab has no item number and no English name/);
+    assert.match(await card('missing-leaf').textContent(), /Book 3: No 105/);
+    assert.match(await card('date-order').textContent(), /No 103.*Probably 18-11-2026/);
+    const wide = await a.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    assert.equal(wide, false, 'fits a phone');
+
+    await card('goods-missing').getByRole('button', { name: 'Review fix' }).click();
+    assert.equal(await a.inputValue('#receipt-no'), '104');
+    assert.equal(sheet.rows('Receipts')[3][10], '', 'nothing is written before Save');
+    await a.click('#submit-btn');
+    await until('fix written', () => sheet.rows('Receipts')[3][10] === 'Toor Dal - 3 kg');
+    await a.tab('hub');
+    await until('solved', async () => (await card('goods-missing').count()) === 0);
+
+    await card('alloc-arrived').getByRole('button', { name: 'Link to Receipt No 106' }).click();
+    assert.equal(sheet.rows('Allocations')[0][6], 'Pledged', 'asks first');
+    await card('alloc-arrived').getByRole('button', { name: /^Yes/ }).click();
+    await until('linked', () => sheet.rows('Allocations')[0][6] === 'Converted');
+    assert.equal(sheet.rows('Allocations')[0][7], '106');
+    assert.match(sheet.rows('Allocations')[0][9], /Received less: Toor Dal 20\/25 kg/);
+    assert.equal(sheet.rows('Receipts').length, 5, 'no new receipt');
+
+    await card('date-order').getByRole('button', { name: 'Not a problem' }).click();
+    assert.equal(await card('date-order').count(), 0);
+    await a.reload();
+    await a.tab('hub');
+    assert.equal(await card('date-order').count(), 0, 'remembered');
+    await a.click('#hub-hidden-toggle');
+    await card('date-order').getByRole('button', { name: 'Show again' }).click();
+    assert.equal(await card('date-order').getByRole('button', { name: 'Review fix' }).count(), 1);
     return [a];
   },
 

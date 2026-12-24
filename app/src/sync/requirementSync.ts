@@ -14,8 +14,8 @@ export async function pullRequirements(force = false): Promise<void> {
   const { config, token } = getState();
   try {
     const rows = token ? await readRange(TAB, 'A1:K') : await readSharedTab(config.spreadsheetId, TAB);
-    const items = parseRequirementRows(rows);
-    if (items.length > 0) setSheetCatalog(items);
+    const { items, skipped } = parseRequirementRows(rows);
+    if (items.length > 0) setSheetCatalog(items, skipped);
   } catch {
     // The tab may be missing or private. Keep the current list and never break receipt sync.
   }

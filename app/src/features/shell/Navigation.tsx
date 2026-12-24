@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { openTab } from '../../actions/receipts';
+import { countFindings } from '../../domain/issues';
+import { useIssues } from '../hub/useIssues';
 import { useStore, type TabId } from '../../state/store';
 
 const ICONS: Record<TabId, ReactNode> = {
@@ -32,6 +34,12 @@ const ICONS: Record<TabId, ReactNode> = {
       <path d="M9 14l2 2 4-4" />
     </>
   ),
+  hub: (
+    <>
+      <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5" />
+      <path d="M11 8v3.5M11 14.5h.01" />
+    </>
+  ),
   export: (
     <>
       <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8" />
@@ -44,12 +52,14 @@ function useTabs(): { id: TabId; label: ReactNode; short: ReactNode }[] {
   const receipts = useStore(s => s.receipts.length);
   const items = useStore(s => s.catalog.length);
   const open = useStore(s => s.allocations.filter(a => a.status === 'Pledged').length);
+  const toFix = countFindings(useIssues().open, 'fix');
   return [
     { id: 'receipts', label: 'Receipts Entry', short: 'Entry' },
     { id: 'all-receipts', label: `All Receipts (${receipts})`, short: 'All Rcpts' },
     { id: 'dashboard', label: 'Executive Dashboard', short: 'Dashboard' },
     { id: 'requirements', label: `Requirements (${items})`, short: `Items (${items})` },
     { id: 'allocations', label: `Allocations (${open})`, short: `Allocations (${open})` },
+    { id: 'hub', label: `Predictive Hub${toFix ? ` (${toFix})` : ''}`, short: `Hub${toFix ? ` (${toFix})` : ''}` },
     { id: 'export', label: 'Sheet Sync / Export', short: 'Sync' },
   ];
 }
@@ -84,7 +94,7 @@ export function MobileNav() {
   const active = useStore(s => s.tab);
   return (
     <nav
-      className="mobile-nav md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-6px_20px_-12px_rgba(30,27,75,.35)] grid grid-cols-6 pt-1.5 px-1 gap-1"
+      className="mobile-nav md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-6px_20px_-12px_rgba(30,27,75,.35)] grid grid-cols-7 pt-1.5 px-1 gap-1"
       aria-label="Mobile Navigation"
     >
       {useTabs().map(t => (
