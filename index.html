@@ -196,6 +196,29 @@
       #view-dashboard table tfoot td:first-child { background: #F8FAFC; z-index: 3; }
     }
 
+    /* List pager: First / Previous / Next / Last under long lists */
+    .pg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem;
+      padding: .7rem 1rem; border-top: 1px solid #E2E8F0; background: #fff; font-size: .75rem; color: #475569; }
+    .pg[hidden] { display: none; }
+    .pg-info { display: flex; align-items: center; gap: .35rem .75rem; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+    .pg-size { display: inline-flex; align-items: center; gap: .4rem; }
+    .pg-size select { min-height: 36px; padding: .2rem .4rem; border: 1px solid #CBD5E1; border-radius: .5rem; background: #fff; color: #334155; font-weight: 600; cursor: pointer; }
+    .pg-nav { display: flex; align-items: center; gap: .3rem; }
+    .pg-nav button { min-height: 36px; min-width: 36px; padding: .3rem .65rem; border: 1px solid #CBD5E1; border-radius: .5rem;
+      background: #fff; color: #312E81; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .pg-nav button:hover:not(:disabled) { background: #EEF2FF; border-color: #A5B4FC; }
+    .pg-nav button:disabled { color: #94A3B8; background: #F8FAFC; border-color: #E2E8F0; cursor: default; }
+    .pg-now { padding: 0 .35rem; font-weight: 600; color: #0F172A; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pg-compact { padding: .6rem 0 0; margin-top: .6rem; justify-content: center; }
+    .pg-compact .pg-nav button { min-height: 32px; min-width: 32px; padding: .2rem .5rem; font-size: .7rem; }
+    @media (max-width: 639px) {
+      .pg { justify-content: center; }
+      .pg:not(.pg-compact) .pg-info { width: 100%; justify-content: space-between; }
+      .pg:not(.pg-compact) .pg-nav { width: 100%; }
+      .pg-nav button, .pg-compact .pg-nav button { min-height: 44px; min-width: 40px; }
+      .pg:not(.pg-compact) .pg-nav button { flex: 1 1 0; padding: .3rem .25rem; }
+    }
+
     /* Wide tables become stacked cards on phones (labels filled by initResponsiveTables) */
     @media (max-width: 639px) {
       .rt-wrap { max-height: none !important; overflow: visible !important; }
@@ -749,6 +772,7 @@
             <tfoot id="all-receipts-table-foot" class="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900 sticky bottom-0"></tfoot>
           </table>
         </div>
+        <nav id="pager-all-receipts" class="pg" data-list="all-receipts-table-body" data-render="renderAllReceiptsTab" data-size="25" data-sizes="25,50,100" aria-label="All receipts pages" hidden></nav>
       </div>
     </div>
 
@@ -950,6 +974,7 @@
               <tbody id="dashboard-careoff-tbody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
+          <nav id="pager-dash-careoff" class="pg pg-compact" data-list="dashboard-careoff-tbody" data-render="renderDashboardView" data-size="10" aria-label="Careoff performance pages" hidden></nav>
         </div>
 
         <div class="lg:col-span-3 space-y-4 sm:space-y-6 min-w-0">
@@ -960,7 +985,8 @@
               </h3>
               <span id="dashboard-days-count" class="text-[11px] font-mono text-slate-400">0 days</span>
             </div>
-            <div id="dashboard-daily-list" class="space-y-2 max-h-[220px] overflow-y-auto pr-1"></div>
+            <div id="dashboard-daily-list" class="space-y-2"></div>
+            <nav id="pager-dash-daily" class="pg pg-compact" data-list="dashboard-daily-list" data-render="renderDashboardView" data-size="5" aria-label="Date-wise collections pages" hidden></nav>
           </div>
 
           <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
@@ -972,7 +998,8 @@
                 Full Catalog &rarr;
               </button>
             </div>
-            <div id="dashboard-materials-received" class="space-y-2 max-h-[210px] overflow-y-auto pr-1"></div>
+            <div id="dashboard-materials-received" class="space-y-2"></div>
+            <nav id="pager-dash-materials" class="pg pg-compact" data-list="dashboard-materials-received" data-render="renderDashboardView" data-size="5" aria-label="Received materials pages" hidden></nav>
           </div>
         </div>
       </div>
@@ -1013,6 +1040,7 @@
               <tfoot id="dashboard-pivot-tfoot" class="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900 sticky bottom-0"></tfoot>
             </table>
           </div>
+          <nav id="pager-dash-pivot" class="pg pg-compact" data-list="dashboard-pivot-tbody" data-render="renderDashboardView" data-size="10" aria-label="Pivot matrix pages" hidden></nav>
         </div>
 
         <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 min-w-0">
@@ -1088,6 +1116,7 @@
             <tfoot id="dashboard-bookwise-tfoot" class="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900 sticky bottom-0"></tfoot>
           </table>
         </div>
+        <nav id="pager-dash-books" class="pg pg-compact" data-list="dashboard-bookwise-tbody" data-render="renderDashboardView" data-size="10" aria-label="Receipt books pages" hidden></nav>
       </div>
     </div>
 
@@ -1141,6 +1170,7 @@
             <tbody id="requirements-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
           </table>
         </div>
+        <nav id="pager-requirements" class="pg" data-list="requirements-table-body" data-render="renderRequirementsTable" data-size="25" data-sizes="25,50,100" aria-label="Requirements pages" hidden></nav>
       </div>
     </div>
 
@@ -1261,6 +1291,7 @@
               <tfoot id="alloc-coverage-foot" class="border-t-2 border-slate-200"></tfoot>
             </table>
           </div>
+          <nav id="pager-alloc-coverage" class="pg" data-list="alloc-coverage-body" data-render="renderAllocationsView" data-size="10" aria-label="Allocated vs still needed pages" hidden></nav>
         </div>
       </section>
 
@@ -1287,6 +1318,7 @@
           <div id="alloc-status-chips" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status"></div>
         </div>
         <div id="alloc-list" class="divide-y divide-slate-200"></div>
+        <nav id="pager-allocations" class="pg" data-list="alloc-list" data-render="renderAllocationsView" data-size="10" data-sizes="10,25,50" aria-label="Allocations pages" hidden></nav>
       </section>
     </div>
 
@@ -2841,6 +2873,97 @@
 
 
     // =========================================================================
+    // LIST PAGER (First / Previous / Next / Last)
+    // Only the rows drawn on screen are paged. Totals, copy, print and PDF use the full lists.
+    // Each <nav class="pg"> names its list, the function that redraws it and its page size.
+    // =========================================================================
+    const PAGER_SIZE_KEY = 'sass_list_page_sizes_v1';
+    const PAGERS = {};
+
+    function pagerSavedSizes() {
+      try { return JSON.parse(localStorage.getItem(PAGER_SIZE_KEY)) || {}; } catch (e) { return {}; }
+    }
+
+    function pagerEnsure(id) {
+      if (PAGERS[id]) return PAGERS[id];
+      const el = document.getElementById(`pager-${id}`);
+      const sizes = (el.dataset.sizes || el.dataset.size).split(',').map(Number);
+      const saved = Number(pagerSavedSizes()[id]);
+      const st = { id, el, sizes, size: sizes.includes(saved) ? saved : Number(el.dataset.size), page: 1, pages: 1, resetKey: null };
+      const compact = el.classList.contains('pg-compact');
+      const button = (to, text, label) => `<button type="button" data-page="${to}" aria-label="${label}">${text}</button>`;
+      el.innerHTML = `
+        <div class="pg-info"${compact ? ' hidden' : ''}>
+          <span class="pg-range"></span>
+          ${sizes.length > 1 ? `<label class="pg-size">Rows per page <select>${sizes.map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>` : ''}
+        </div>
+        <div class="pg-nav">
+          ${button('first', 'First', 'First page')}
+          ${button('prev', compact ? '&lsaquo;' : 'Previous', 'Previous page')}
+          <span class="pg-now" role="status"></span>
+          ${button('next', compact ? '&rsaquo;' : 'Next', 'Next page')}
+          ${button('last', 'Last', 'Last page')}
+        </div>`;
+      el.addEventListener('click', e => {
+        const btn = e.target.closest('[data-page]');
+        if (btn) pagerGo(st, btn.dataset.page);
+      });
+      const select = el.querySelector('select');
+      if (select) {
+        select.value = String(st.size);
+        select.addEventListener('change', () => pagerSetSize(st, Number(select.value)));
+      }
+      return (PAGERS[id] = st);
+    }
+
+    // Returns the rows for the current page. A changed resetKey (filters, search) goes back to page 1;
+    // a plain redraw, such as the 5-second sheet refresh, stays on the same page.
+    function paginate(id, rows, resetKey = '') {
+      const st = pagerEnsure(id);
+      if (st.resetKey !== resetKey) { st.resetKey = resetKey; st.page = 1; }
+      st.pages = Math.max(1, Math.ceil(rows.length / st.size));
+      st.page = Math.min(st.page, st.pages);
+      const start = (st.page - 1) * st.size;
+      const pageRows = rows.slice(start, start + st.size);
+
+      st.el.hidden = rows.length <= Math.min(...st.sizes);
+      st.el.querySelector('.pg-range').textContent = `${rows.length ? start + 1 : 0}–${start + pageRows.length} of ${rows.length}`;
+      const now = st.el.querySelector('.pg-now');
+      const label = `Page ${st.page} of ${st.pages}`;
+      if (now.textContent !== label) now.textContent = label;
+      st.el.querySelectorAll('[data-page]').forEach(b => {
+        b.disabled = /first|prev/.test(b.dataset.page) ? st.page === 1 : st.page === st.pages;
+      });
+      return pageRows;
+    }
+
+    function pagerGo(st, to) {
+      st.page = { first: 1, prev: Math.max(1, st.page - 1), next: Math.min(st.pages, st.page + 1), last: st.pages }[to];
+      pagerRedraw(st);
+      // A button that has just been disabled drops keyboard focus, so hand it to its opposite.
+      const used = st.el.querySelector(`[data-page="${to}"]`);
+      if (used.disabled) st.el.querySelector(`[data-page="${/first|prev/.test(to) ? 'next' : 'prev'}"]`).focus({ preventScroll: true });
+    }
+
+    function pagerSetSize(st, size) {
+      const firstRow = (st.page - 1) * st.size;
+      st.size = size;
+      st.page = Math.floor(firstRow / size) + 1;
+      try { localStorage.setItem(PAGER_SIZE_KEY, JSON.stringify({ ...pagerSavedSizes(), [st.id]: size })); } catch (e) { /* storage blocked: size lasts for this visit */ }
+      pagerRedraw(st);
+    }
+
+    // Redraw, then bring the top of the list into view below the sticky header.
+    function pagerRedraw(st) {
+      window[st.el.dataset.render]();
+      const list = document.getElementById(st.el.dataset.list);
+      const box = list.closest('.overflow-y-auto') || list;
+      box.scrollTop = 0;
+      const top = box.getBoundingClientRect().top - document.querySelector('.app-header').getBoundingClientRect().bottom - 8;
+      if (top < 0) window.scrollBy({ top, behavior: 'auto' });
+    }
+
+    // =========================================================================
     // MULTI-SELECT FILTER DROPDOWNS (none checked = All)
     // =========================================================================
     const MS_STATE = {};
@@ -3131,7 +3254,7 @@
       const filtered = getFilteredAllReceipts();
       const totalAmt = filtered.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
 
-      document.getElementById('all-rcpt-count-badge').textContent = `Showing ${filtered.length} of ${receipts.length}`;
+      document.getElementById('all-rcpt-count-badge').textContent = `${filtered.length} of ${receipts.length} receipts`;
       document.getElementById('all-rcpt-total-badge').textContent = `Filtered Total: ${formatINR(totalAmt)}`;
 
       const isFiltered = filtered.length !== receipts.length ||
@@ -3142,13 +3265,18 @@
       const tbody = document.getElementById('all-receipts-table-body');
       const tfoot = document.getElementById('all-receipts-table-foot');
 
+      const pageRows = paginate('all-receipts', filtered.slice().reverse(), JSON.stringify([
+        document.getElementById('all-rcpt-search').value.trim().toLowerCase(),
+        ...['all-rcpt-filter-mode', 'all-rcpt-filter-careoff', 'all-rcpt-filter-book', 'all-rcpt-filter-date'].map(msValues)
+      ]));
+
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="13" class="p-8 text-center text-xs text-slate-400">No matching receipts found.</td></tr>`;
         tfoot.innerHTML = '';
         return;
       }
 
-      tbody.innerHTML = filtered.slice().reverse().map(r => `
+      tbody.innerHTML = pageRows.map(r => `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-500 tabular-nums">${r.serialNo}</td>
           <td class="py-2.5 px-3 font-mono text-xs tabular-nums">${escapeHTML(r.receiptNo || '—')}</td>
@@ -3368,6 +3496,7 @@
         `).join('')
         : `<p class="text-xs text-slate-400 py-3 text-center">No monetary donations in current view.</p>`;
 
+      const dashFilterKey = JSON.stringify(['dash-filter-careoff', 'dash-filter-book', 'dash-filter-date'].map(msValues));
       const showAllCareoffs = document.getElementById('dash-show-all-careoffs')?.checked;
       const allCareoffNames = Array.from(new Set([...CAREOFF_CATALOG, ...list.map(r => r.careOf || 'Direct / Unassigned')]));
       const careoffRows = allCareoffNames.map(cName => {
@@ -3382,7 +3511,7 @@
         .sort((a, b) => b.amt - a.amt || b.count - a.count);
 
       document.getElementById('dashboard-careoff-count').textContent = `${careoffRows.filter(r => r.count > 0).length} active`;
-      document.getElementById('dashboard-careoff-tbody').innerHTML = careoffRows.map(r => {
+      document.getElementById('dashboard-careoff-tbody').innerHTML = paginate('dash-careoff', careoffRows, `${dashFilterKey}|${showAllCareoffs}`).map(r => {
         const share = totalAmt > 0 ? Math.round((r.amt / totalAmt) * 100) : 0;
         return `
           <tr>
@@ -3395,7 +3524,7 @@
         `;
       }).join('');
 
-      document.getElementById('dashboard-pivot-tbody').innerHTML = careoffRows.map(r => `
+      document.getElementById('dashboard-pivot-tbody').innerHTML = paginate('dash-pivot', careoffRows, `${dashFilterKey}|${showAllCareoffs}`).map(r => `
         <tr>
           <td class="py-2 px-3 font-semibold text-slatex-900">${escapeHTML(r.name)}</td>
           <td class="py-2 px-2.5 text-right font-mono text-xs text-emerald-700 tabular-nums">${r.cash ? formatINR(r.cash) : '—'}</td>
@@ -3430,7 +3559,7 @@
       });
       const dailyRows = Array.from(dateMap.values()).sort((a, b) => b.date.localeCompare(a.date));
       document.getElementById('dashboard-days-count').textContent = `${dailyRows.length} days`;
-      document.getElementById('dashboard-daily-list').innerHTML = dailyRows.map(d => `
+      document.getElementById('dashboard-daily-list').innerHTML = paginate('dash-daily', dailyRows, dashFilterKey).map(d => `
         <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
           <div>
             <span class="font-mono font-semibold text-slatex-900">${toDisplayDate(d.date)}</span>
@@ -3446,8 +3575,9 @@
           matLogs.push({ donor: r.donorName, date: r.date, item: `${m.name} - ${m.qty} ${m.unit}` });
         });
       });
+      const matLogPage = paginate('dash-materials', matLogs.slice().reverse(), dashFilterKey);
       document.getElementById('dashboard-materials-received').innerHTML = matLogs.length
-        ? matLogs.slice().reverse().map(ml => `
+        ? matLogPage.map(ml => `
           <div class="p-2 rounded-lg bg-amber-50/60 border border-amber-200/70 text-xs">
             <p class="font-semibold text-amber-950">${escapeHTML(ml.item)}</p>
             <p class="text-[11px] text-amber-800/80 mt-0.5">${escapeHTML(ml.donor)} &middot; ${toDisplayDate(ml.date)}</p>
@@ -3487,7 +3617,7 @@
       document.getElementById('dashboard-books-active-badge').textContent = `${activeBooksCount} / 20 Books Active`;
 
       const visibleBooks = showEmptyBooks ? bookRows : bookRows.filter(b => b.used > 0);
-      document.getElementById('dashboard-bookwise-tbody').innerHTML = visibleBooks.map(b => `
+      document.getElementById('dashboard-bookwise-tbody').innerHTML = paginate('dash-books', visibleBooks, `${dashFilterKey}|${showEmptyBooks}`).map(b => `
         <tr onclick="handleBookRowClick(${b.bookNo})" title="Click to filter the dashboard. Double-click to open Book ${String(b.bookNo).padStart(2, '0')} in All Receipts." style="touch-action: manipulation" class="hover:bg-brand-50/50 cursor-pointer transition ${b.used > 0 ? '' : 'opacity-60'}">
           <td class="py-2 px-3 font-mono text-xs font-bold text-brand-800">Book ${String(b.bookNo).padStart(2, '0')}</td>
           <td class="py-2 px-3 font-mono text-xs text-slate-600">${b.rangeLabel}</td>
@@ -3729,7 +3859,7 @@
 
       const tbody = document.getElementById('requirements-table-body');
       if (!tbody) return;
-      tbody.innerHTML = filtered.map(item => {
+      tbody.innerHTML = paginate('requirements', filtered, `${statusFilter}|${q}`).map(item => {
         const badgeCls = item.status === 'FULFILLED'
           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
           : item.status === 'PARTIAL'
@@ -6595,6 +6725,7 @@
       const coverage = computeAllocationCoverage();
       const covById = new Map(coverage.map(c => [c.id, c]));
       const list = getFilteredAllocations();
+      const listPage = paginate('allocations', list, allocFilterLabel());
 
       const statusCls = {
         Pledged: 'bg-brand-50 text-brand-800 border-brand-200',
@@ -6609,7 +6740,7 @@
           ? `<div class="px-4 py-10 text-center text-sm text-slate-500">${allocations.length === 0
             ? 'No allocations yet. Record what a donor has promised to bring, then convert it to a receipt when it arrives.'
             : 'No allocations match this filter.'}</div>`
-          : list.map(a => {
+          : listPage.map(a => {
             const mats = a.materials.map(m => {
               const cat = allocCatalogItemFor(m);
               const cov = cat ? covById.get(cat.id) : null;
@@ -6675,9 +6806,11 @@
       }
       const covBody = document.getElementById('alloc-coverage-body');
       if (covBody) {
+        covRows.sort((x, y) => (showAll ? x.id - y.id : x.free - y.free || x.id - y.id));
+        const covPage = paginate('alloc-coverage', covRows, allocCoverageMode);
         covBody.innerHTML = covRows.length === 0
           ? '<tr><td colspan="4" class="px-4 py-6 text-center text-xs text-slate-400">Provisions in open allocations show here against what is still needed.</td></tr>'
-          : covRows.sort((x, y) => (showAll ? x.id - y.id : x.free - y.free || x.id - y.id)).map(c => `
+          : covPage.map(c => `
             <tr>
               <td class="py-2 px-4"><span class="font-semibold text-slatex-900">${escapeHTML(c.en)}</span> <span class="text-[11px] text-slate-400">${c.pledgeCount ? `${c.pledgeCount} donor${c.pledgeCount === 1 ? '' : 's'}` : 'no allocation'}</span>
                 <span class="block text-[11px] font-mono text-slate-500">${Number(c.rate) > 0 ? `${formatINR(c.rate)}/${escapeHTML(allocRateUnit(c))}` : 'no rate'}</span></td>
