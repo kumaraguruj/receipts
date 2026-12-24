@@ -1047,7 +1047,7 @@
               </span>
             </div>
             <p class="text-[11px] text-slate-400 mt-0.5">
-              Grouped by <code class="font-mono">Receipt No</code> (<code class="font-mono">001-050</code> = Book 1, <code class="font-mono">051-100</code> = Book 2, &hellip;, <code class="font-mono">951-1000</code> = Book 20). Click any book row to filter dashboard.
+              Grouped by <code class="font-mono">Receipt No</code> (<code class="font-mono">001-050</code> = Book 1, <code class="font-mono">051-100</code> = Book 2, &hellip;, <code class="font-mono">951-1000</code> = Book 20). Click a book to filter the dashboard; double-click to open its receipts.
             </p>
           </div>
 
@@ -3110,7 +3110,9 @@
       document.getElementById('all-rcpt-count-badge').textContent = `Showing ${filtered.length} of ${receipts.length}`;
       document.getElementById('all-rcpt-total-badge').textContent = `Filtered Total: ${formatINR(totalAmt)}`;
 
-      const isFiltered = filtered.length !== receipts.length;
+      const isFiltered = filtered.length !== receipts.length ||
+        ['all-rcpt-filter-mode', 'all-rcpt-filter-careoff', 'all-rcpt-filter-book', 'all-rcpt-filter-date']
+          .some(id => msValues(id).length > 0);
       document.getElementById('all-rcpt-reset-btn').classList.toggle('hidden', !isFiltered);
 
       const tbody = document.getElementById('all-receipts-table-body');
@@ -3190,6 +3192,41 @@
     function resetDashboardFilters() {
       ['dash-filter-careoff', 'dash-filter-book', 'dash-filter-date'].forEach(id => msSetValues(id, []));
       renderDashboardView();
+    }
+
+    // Single click filters the dashboard, double-click opens the book in All Receipts.
+    // Detected by book number rather than the native dblclick event, because the filter and the
+    // 5-second auto-pull both replace the rows, which can drop dblclick between the two clicks.
+    // The filter waits briefly so the page does not shift under the second click.
+    const BOOK_FILTER_DELAY_MS = 300;
+    const BOOK_DOUBLE_CLICK_MS = 500;
+    let lastBookClick = null;
+
+    function handleBookRowClick(bookNo) {
+      const now = Date.now();
+      const prev = lastBookClick;
+      if (prev && prev.bookNo === bookNo && now - prev.at <= BOOK_DOUBLE_CLICK_MS) {
+        lastBookClick = null;
+        clearTimeout(prev.timer);
+        // Slow double-click: the first click has already changed the filter, so undo it.
+        if (prev.filtered) msToggleValue('dash-filter-book', bookNo);
+        openBookInAllReceipts(bookNo);
+        return;
+      }
+      const click = { bookNo, at: now, filtered: false, timer: 0 };
+      click.timer = setTimeout(() => {
+        click.filtered = true;
+        filterDashboardByBook(bookNo);
+      }, BOOK_FILTER_DELAY_MS);
+      lastBookClick = click;
+    }
+
+    // Shows the whole book: other All Receipts filters are cleared so they can't hide its receipts.
+    function openBookInAllReceipts(bookNo) {
+      resetAllReceiptsFilters();
+      msSetValues('all-rcpt-filter-book', [bookNo]);
+      switchTab('all-receipts');
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     // Clicking a row in the book-wise table adds or removes that book from the Books filter.
@@ -3427,7 +3464,7 @@
 
       const visibleBooks = showEmptyBooks ? bookRows : bookRows.filter(b => b.used > 0);
       document.getElementById('dashboard-bookwise-tbody').innerHTML = visibleBooks.map(b => `
-        <tr onclick="filterDashboardByBook(${b.bookNo})" class="hover:bg-brand-50/50 cursor-pointer transition ${b.used > 0 ? '' : 'opacity-60'}">
+        <tr onclick="handleBookRowClick(${b.bookNo})" title="Click to filter the dashboard. Double-click to open Book ${String(b.bookNo).padStart(2, '0')} in All Receipts." style="touch-action: manipulation" class="hover:bg-brand-50/50 cursor-pointer transition ${b.used > 0 ? '' : 'opacity-60'}">
           <td class="py-2 px-3 font-mono text-xs font-bold text-brand-800">Book ${String(b.bookNo).padStart(2, '0')}</td>
           <td class="py-2 px-3 font-mono text-xs text-slate-600">${b.rangeLabel}</td>
           <td class="py-2 px-2.5 text-right font-mono text-xs tabular-nums">${b.used} / 50</td>
