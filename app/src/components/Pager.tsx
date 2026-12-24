@@ -46,7 +46,6 @@ export function Pager({ paged }: { paged: Paged<unknown> }) {
     flushSync(change);
     const box = nav.current?.previousElementSibling;
     if (!box) return;
-    box.scrollTop = 0;
     const header = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
     const top = box.getBoundingClientRect().top - header - 8;
     if (top < 0) window.scrollBy({ top, behavior: 'auto' });

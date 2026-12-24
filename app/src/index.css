@@ -548,7 +548,6 @@ main {
 /* Wide tables become stacked cards on phones (labels come from the table components) */
 @media (max-width: 639px) {
   .rt-wrap {
-    max-height: none !important;
     overflow: visible !important;
   }
   table.rt {

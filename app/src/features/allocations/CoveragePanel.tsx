@@ -61,9 +61,9 @@ export function CoveragePanel({ coverage }: { coverage: readonly Coverage[] }) {
           change.
         </p>
       </div>
-      <div className="max-h-[360px] overflow-y-auto">
+      <div>
         <table className="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             <tr>
               <th className="py-2 px-4">Item</th>
               <th className="py-2 px-4 text-right">Needed</th>

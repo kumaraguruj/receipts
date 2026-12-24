@@ -113,14 +113,14 @@ export function RecentReceipts() {
       </div>
 
       {mode === 'feed' ? (
-        <div id="register-feed-container" className="divide-y divide-slate-200 max-h-[620px] overflow-y-auto">
+        <div id="register-feed-container" className="divide-y divide-slate-200">
           {recent.length === 0 && <div className="p-8 text-center text-xs text-slate-400">{EMPTY}</div>}
           {recent.map(r => (
             <FeedItem key={receiptKey(r)} receipt={r} />
           ))}
         </div>
       ) : (
-        <div id="register-table-container" className="rt-wrap overflow-x-auto max-h-[620px] overflow-y-auto">
+        <div id="register-table-container" className="rt-wrap overflow-x-auto">
           <ReceiptTable rows={recent} emptyText={EMPTY} minWidth="min-w-[1020px]" headPadding="py-2.5" />
         </div>
       )}

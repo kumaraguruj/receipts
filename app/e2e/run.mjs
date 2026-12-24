@@ -446,6 +446,32 @@ const scenarios = {
     return [a];
   },
 
+  'lists show all their rows without a scrollbar of their own': async sheet => {
+    for (let n = 3; n <= 60; n++) {
+      sheet.tabs.Receipts.push([n, String(n).padStart(3, '0'), '24-12-2026', `Donor ${n}`, '', '', '', '', 'Cash', 100, '', '']);
+    }
+    const a = await device(sheet);
+    await a.setViewportSize({ width: 1440, height: 900 });
+    await until('rows read', () => a.evaluate(() => JSON.parse(localStorage.getItem('sass_receipts_2026_v1') ?? '[]').length >= 60));
+    const inner = () =>
+      a.evaluate(() =>
+        [...document.querySelectorAll('main *')]
+          .filter(e => e.offsetParent && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY))
+          .map(e => e.id || e.className),
+      );
+    await a.getByRole('button', { name: 'Last 15' }).click();
+    assert.deepEqual(await inner(), [], 'recent receipts, feed');
+    await a.click('#view-toggle-table');
+    assert.deepEqual(await inner(), [], 'recent receipts, ledger');
+    for (const tab of ['all-receipts', 'dashboard', 'requirements', 'allocations']) {
+      await a.tab(tab);
+      if (tab === 'dashboard') await a.check('#dash-show-all-careoffs');
+      if (tab === 'allocations') await a.click('[data-cov-mode="all"]');
+      assert.deepEqual(await inner(), [], tab);
+    }
+    return [a];
+  },
+
   'filters, PDF reports, receipt image and backup': async sheet => {
     const a = await device(sheet);
     await synced(a);

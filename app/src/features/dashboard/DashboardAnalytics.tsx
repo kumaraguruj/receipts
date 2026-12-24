@@ -94,9 +94,9 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
             </span>
           </div>
         </div>
-        <div className="overflow-x-auto max-w-full rounded-xl border border-slate-200 flex-1 max-h-[460px] overflow-y-auto">
+        <div className="overflow-x-auto max-w-full rounded-xl border border-slate-200 flex-1">
           <table className="w-full min-w-[380px] text-left border-collapse text-xs sm:text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500 sticky top-0 z-10">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
               <tr>
                 <th className="py-2.5 px-3">Careoff Name</th>
                 <th className="py-2.5 px-2 text-right">Rcpts</th>

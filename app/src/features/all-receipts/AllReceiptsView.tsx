@@ -134,7 +134,7 @@ export function AllReceiptsView() {
           </div>
         </div>
 
-        <div className="rt-wrap overflow-x-auto max-h-[680px] overflow-y-auto">
+        <div className="rt-wrap overflow-x-auto">
           <ReceiptTable
             rows={paged.rows}
             emptyText="No matching receipts found."
@@ -142,7 +142,7 @@ export function AllReceiptsView() {
             headPadding="py-3"
             foot={
               rows.length > 0 && (
-                <tfoot className="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900 sticky bottom-0">
+                <tfoot className="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900">
                   <tr>
                     <td colSpan={9} className="py-2.5 px-3 text-xs uppercase tracking-wider text-slate-500">
                       Total ({rows.length} rows)

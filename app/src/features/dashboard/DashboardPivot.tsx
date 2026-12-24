@@ -38,9 +38,9 @@ export function DashboardPivot({ data, list }: { data: DashboardData; list: read
             Copy Pivot Table (TSV)
           </button>
         </div>
-        <div className="overflow-x-auto max-w-full rounded-xl border border-slate-200 max-h-[420px] overflow-y-auto">
+        <div className="overflow-x-auto max-w-full rounded-xl border border-slate-200">
           <table className="w-full min-w-[560px] text-left border-collapse text-xs sm:text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500 sticky top-0 z-10">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
               <tr>
                 <th className="py-2.5 px-3">Careoff</th>
                 <th className="py-2.5 px-2.5 text-right text-emerald-700">Cash (₹)</th>
@@ -64,7 +64,7 @@ export function DashboardPivot({ data, list }: { data: DashboardData; list: read
                 </tr>
               ))}
             </tbody>
-            <tfoot id="dashboard-pivot-tfoot" className="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900 sticky bottom-0">
+            <tfoot id="dashboard-pivot-tfoot" className="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slatex-900">
               <tr>
                 <td className="py-2.5 px-3 text-xs">Grand Total</td>
                 <td className="py-2.5 px-2.5 text-right font-mono text-xs text-emerald-700 tabular-nums">{formatINR(totals.cash)}</td>
@@ -92,7 +92,7 @@ export function DashboardPivot({ data, list }: { data: DashboardData; list: read
               All {count} &rarr;
             </button>
           </div>
-          <div id="dashboard-req-meters" className="space-y-2.5 max-h-[350px] overflow-y-auto pr-1 pt-1">
+          <div id="dashboard-req-meters" className="space-y-2.5 pr-1 pt-1">
             {tracked.map(item => {
               const pct = item.required > 0 ? Math.min(100, percentOf(item.received, item.required)) : 0;
               return (

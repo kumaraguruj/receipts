@@ -119,7 +119,7 @@ interface ReceiptTableProps {
 export function ReceiptTable({ rows, emptyText, minWidth, headPadding, foot }: ReceiptTableProps) {
   return (
     <table className={`rt w-full ${minWidth} text-left border-collapse`}>
-      <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         <tr>
           {COLUMNS.map(c => (
             <th key={c.label} className={`${headPadding} px-3 ${c.right ? 'text-right' : ''}`}>

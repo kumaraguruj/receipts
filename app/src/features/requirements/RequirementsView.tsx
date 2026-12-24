@@ -67,9 +67,9 @@ export function RequirementsView() {
             </select>
           </div>
         </div>
-        <div className="rt-wrap overflow-x-auto max-w-full max-h-[680px] overflow-y-auto">
+        <div className="rt-wrap overflow-x-auto max-w-full">
           <table className="rt rt-dense w-full min-w-[680px] text-left border-collapse">
-            <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="py-3 px-4">#</th>
                 <th className="py-3 px-4">Item (English &amp; Tamil)</th>
