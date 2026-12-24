@@ -113,6 +113,12 @@
     button { transition: transform .08s ease, background-color .15s ease, color .15s ease; }
     button:active:not(:disabled) { transform: scale(.98); }
 
+    /* Connection-loss alert: pinned to the bottom, above the phone menu */
+    .conn-alert { background: #B91C1C; color: #fff; bottom: 0; }
+    .conn-alert .conn-alert-btn { background: #fff; color: #991B1B; }
+    .conn-alert.is-signin { background: #FDE68A; color: #451A03; }
+    .conn-alert.is-signin .conn-alert-btn { background: #451A03; color: #fff; }
+
     /* Mobile bottom nav: icons, safe area */
     .mobile-nav { padding-bottom: calc(.375rem + env(safe-area-inset-bottom, 0px)); backdrop-filter: saturate(1.4) blur(10px); background-color: rgba(255,255,255,.92); }
     .mobile-nav .nav-tab svg { width: 20px; height: 20px; margin-bottom: 2px; }
@@ -1420,6 +1426,18 @@
   <textarea id="clipboard-buffer" class="sr-only" aria-hidden="true" tabindex="-1"></textarea>
 
   <!-- Non-Blocking Toast Notification -->
+  <!-- Connection-loss alert: offline, sheet unreachable, or Google sign-in expired -->
+  <div id="conn-alert" class="hidden conn-alert fixed inset-x-0 z-30 shadow-lg" role="alert">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex items-start sm:items-center gap-3">
+      <div class="flex-1 min-w-0 leading-snug">
+        <p id="conn-alert-title" class="text-sm font-bold"></p>
+        <p id="conn-alert-text" class="text-xs sm:text-[13px] mt-0.5 break-words"></p>
+      </div>
+      <button type="button" id="conn-alert-action" onclick="connAlertAction()" class="conn-alert-btn min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"></button>
+      <button type="button" onclick="connDismissAlert()" aria-label="Hide this alert" title="Hide" class="min-h-[38px] min-w-[32px] rounded-lg text-lg leading-none font-semibold shrink-0 cursor-pointer">&times;</button>
+    </div>
+  </div>
+
   <div id="toast-container" class="fixed bottom-18 md:bottom-5 left-3 right-3 sm:left-auto sm:right-4 z-50 pointer-events-none flex flex-col items-stretch sm:items-end gap-2"></div>
 
   <!-- Delete Confirmation Modal -->
@@ -2563,6 +2581,9 @@
             showToast(`Saved Receipt #${savedRecord.serialNo} to Google Sheet. ${result.pending} older change(s) still pending: ${result.error}`, 'info');
           }
           await pullFromGoogleSheet(true);
+        } else if (gsSignInNeeded()) {
+          gsQueueOp({ type: 'upsert', serialNo: savedRecord.serialNo, record: { ...savedRecord }, isNew: isNewRecord, ts: Date.now() + Math.random() });
+          showToast(`Saved Receipt #${savedRecord.serialNo} on this device only. It goes to the Google Sheet once you sign in.`, 'info');
         } else if (cfg.publicReadOnly && cfg.spreadsheetId) {
           showToast(`Saved Receipt #${savedRecord.serialNo} locally! (Sign in with OAuth to write back to Google Sheet)`, 'info');
         } else {
@@ -2654,6 +2675,9 @@
             showToast(`Deleted #${target} on this device, but NOT from Google Sheet: ${result.error}. It will retry automatically.`, 'error');
           }
           await pullFromGoogleSheet(true);
+        } else if (gsSignInNeeded()) {
+          gsQueueOp({ type: 'delete', serialNo: target, ts: Date.now() + Math.random() });
+          showToast(`Deleted #${target} on this device. The Google Sheet row is deleted once you sign in.`, 'info');
         } else {
           showToast(`Deleted #${target} locally!`);
         }
@@ -3701,6 +3725,8 @@
     // 10. DIRECT GOOGLE SHEETS API v4 OAUTH & SHARED LINK SYNC
     // =========================================================================
     const GS_SESSION_TOKEN_KEY = 'sass_gs_session_token_v1';
+    let connTokenExpiresAt = 0;
+    let connHadSignIn = false;
 
     function getGoogleSheetsConfig() {
       try {
@@ -3712,6 +3738,8 @@
 
     function saveSessionOAuthToken(token, expiresInSec = 3500) {
       gsAccessToken = token;
+      connTokenExpiresAt = Date.now() + (Number(expiresInSec) || 3500) * 1000;
+      connHadSignIn = true;
       try {
         sessionStorage.setItem(GS_SESSION_TOKEN_KEY, JSON.stringify({
           token,
@@ -3727,8 +3755,11 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.token && parsed.expiresAt > Date.now() + 30000) {
           gsAccessToken = parsed.token;
+          connTokenExpiresAt = parsed.expiresAt;
+          connHadSignIn = true;
           return parsed.token;
         }
+        if (parsed && parsed.token) connHadSignIn = true; // had a sign-in, now expired
       } catch (e) {}
       return null;
     }
@@ -3788,6 +3819,7 @@
 
     function disconnectGoogleSheet() {
       gsAccessToken = null;
+      connHadSignIn = false;
       hasInitialPulledFromSheet = false;
       try { sessionStorage.removeItem(GS_SESSION_TOKEN_KEY); } catch (e) {}
       localStorage.removeItem(GS_CONFIG_KEY);
@@ -3829,11 +3861,25 @@
         }
       }
 
+      const problem = connCurrentProblem();
+      connHeaderProblem = problem;
+      if (problem === 'offline' || problem === 'unreachable') {
+        const text = problem === 'offline' ? 'Offline' : 'Sheet not reachable';
+        dot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
+        label.textContent = text;
+        liveBadge.classList.add('hidden');
+        if (syncPill) {
+          syncPill.textContent = text;
+          syncPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200';
+        }
+      }
+
       const idEl = document.getElementById('sync-summary-sheet-id');
       const rangeEl = document.getElementById('sync-summary-range');
       if (idEl) idEl.textContent = cfg.spreadsheetId || 'Not set';
       if (rangeEl) rangeEl.textContent = `${cfg.sheetName || 'Receipts'}!A2:L`;
       if (typeof gsUpdatePendingIndicator === 'function') gsUpdatePendingIndicator();
+      connRenderAlert();
     }
 
     function detectColumnMapFromHeaders(headerRow) {
@@ -4083,11 +4129,15 @@
         return false;
       }
       if (gsPullPromise) return gsPullPromise;
+      connPullStartedAt = Date.now();
       gsPullPromise = gsPullFromGoogleSheetInner(cfg, silent);
       try {
-        return await gsPullPromise;
+        const ok = await gsPullPromise;
+        if (ok) connReportSuccess();
+        return ok;
       } finally {
         gsPullPromise = null;
+        connPullStartedAt = 0;
       }
     }
 
@@ -4161,6 +4211,7 @@
         return true;
       } catch (err) {
         showGsDiagnostic(`Google Sheets API Error: ${err.message}`, 'error');
+        connReportFailure(err, !silent);
         if (!silent) showToast(`Read failed: ${err.message}`, 'error');
         return false;
       }
@@ -4333,6 +4384,7 @@
     function gsSaveOutbox(ops) {
       try { localStorage.setItem(GS_OUTBOX_KEY, JSON.stringify(ops)); } catch (e) {}
       gsUpdatePendingIndicator(ops.length);
+      connRenderAlert();
     }
 
     function gsUpdatePendingIndicator(count = gsLoadOutbox().length) {
@@ -4551,6 +4603,19 @@
     }
 
     // Writes one op. Returns { serialNo } (the final serial, which can change for new rows).
+    // If the connection dropped after Google stored a new row but before it answered,
+    // the retry finds that row (same serial and receipt no) and updates it, not a second copy.
+    async function gsRowsAlreadyAppended(rows, record) {
+      const receiptNo = String(record.receiptNo || '').trim();
+      if (!receiptNo) return [];
+      const col = gsColLetter(gsColumnMap.receiptNo ?? 1);
+      for (const row of rows) {
+        const data = await gsApi(`/values/${encodeURIComponent(`${gsTabRef()}!${col}${row}:${col}${row}`)}`);
+        if (String(data.values?.[0]?.[0] ?? '').trim() === receiptNo) return [row];
+      }
+      return [];
+    }
+
     async function gsExecuteOp(op) {
       const lastCol = gsColLetter(gsLastColIdx());
       const tab = gsTabRef();
@@ -4577,7 +4642,9 @@
       const rowSerials = await gsReadSerialColumn();
       await gsEnsureRunningFormulas(rowSerials.length);
       let record = { ...op.record, serialNo: serial };
-      const existingRows = op.isNew ? [] : gsRowsForSerial(rowSerials, serial);
+      const existingRows = op.isNew
+        ? await gsRowsAlreadyAppended(gsRowsForSerial(rowSerials, serial), record)
+        : gsRowsForSerial(rowSerials, serial);
 
       if (existingRows.length > 0) {
         const row = existingRows[0];
@@ -4648,6 +4715,7 @@
               gsLastReportedError = err.message;
               gsNextRetryAt = Date.now() + gsRetryDelayMs;
               gsUpdatePendingIndicator();
+              connReportFailure(err, true);
               return { ok: false, written, pending: gsLoadOutbox().length, error: err.message };
             }
           }
@@ -4676,6 +4744,7 @@
               gsRetryDelayMs = Math.min(gsRetryDelayMs * 2, 60000);
               gsLastReportedError = err.message;
               gsUpdatePendingIndicator();
+              connReportFailure(err, true);
               return { ok: false, written, pending: gsLoadOutbox().length, error: err.message };
             }
           }
@@ -4697,6 +4766,227 @@
     function gsCanWrite() {
       const cfg = getGoogleSheetsConfig();
       return !!(gsAccessToken && cfg.spreadsheetId && !cfg.publicReadOnly);
+    }
+
+    // A writable sheet is set up, but nobody is signed in on this device right now.
+    function gsSignInNeeded() {
+      const cfg = getGoogleSheetsConfig();
+      return !!(cfg.spreadsheetId && cfg.clientId && !cfg.publicReadOnly && !gsAccessToken);
+    }
+
+    // -------------------------------------------------------------------------
+    // Connection-loss alert
+    // Three problems, most basic first: 'offline' (no internet on the device),
+    // 'signin' (Google sign-in missing or expired), 'unreachable' (signed in,
+    // but the sheet can't be read or written). Reads, writes and a light probe
+    // report here; the banner at the bottom shows the current problem.
+    // -------------------------------------------------------------------------
+    const CONN_CHECK_MS = 3000;
+    const CONN_STALL_MS = 20000;           // a read or write running this long counts as a lost connection
+    const CONN_PROBE_IDLE_MS = 30000;      // probe when nothing else has talked to the sheet for this long
+    const CONN_PROBE_FAILING_MS = 10000;
+    const CONN_FAILURES_BEFORE_ALERT = 2;  // one failed background read is ignored
+    let connFailures = 0;
+    let connLastError = '';
+    let connLastReportAt = Date.now();
+    let connPullStartedAt = 0;
+    let connWriteStartedAt = 0;
+    let connProbing = false;
+    let connShownProblem = '';
+    let connHeaderProblem = '';
+    let connDismissedProblem = '';
+
+    function connCurrentProblem() {
+      if (navigator.onLine === false) return 'offline';
+      const cfg = getGoogleSheetsConfig();
+      if (!cfg.spreadsheetId) return '';
+      if (gsSignInNeeded()) return 'signin';
+      if (!gsAccessToken && !cfg.publicReadOnly) return '';
+      return connFailures >= CONN_FAILURES_BEFORE_ALERT ? 'unreachable' : '';
+    }
+
+    function connFriendlyError(err) {
+      const msg = String(err?.message || err || '');
+      return /failed to fetch|networkerror|load failed|network request failed|timed? ?out|abort/i.test(msg)
+        ? 'Google did not answer. Check the Wi-Fi or mobile data.'
+        : `Google said: ${msg}`;
+    }
+
+    // immediate = the person is waiting on this one (a save or a manual read).
+    function connReportFailure(err, immediate = false) {
+      connLastReportAt = Date.now();
+      connFailures = immediate ? Math.max(connFailures + 1, CONN_FAILURES_BEFORE_ALERT) : connFailures + 1;
+      connLastError = connFriendlyError(err);
+      connRefresh();
+    }
+
+    function connReportSuccess() {
+      connLastReportAt = Date.now();
+      connFailures = 0;
+      connLastError = '';
+      connRefresh();
+    }
+
+    // Repaints the header and the banner when the problem changes.
+    function connRefresh() {
+      if (connCurrentProblem() !== connHeaderProblem) updateGoogleSheetsUIStatus();
+      else connRenderAlert();
+    }
+
+    function connRenderAlert() {
+      const box = document.getElementById('conn-alert');
+      if (!box) return;
+      const problem = connCurrentProblem();
+      const previous = connShownProblem;
+      connShownProblem = problem;
+      if (problem !== previous) connDismissedProblem = '';
+      if (!problem || connDismissedProblem === problem) {
+        box.classList.add('hidden');
+        connPlaceAlert();
+        if (!problem && previous === 'offline') showToast('Back online');
+        if (!problem && previous === 'unreachable' && getGoogleSheetsConfig().spreadsheetId) showToast('Connected to the Google Sheet again');
+        return;
+      }
+
+      const cfg = getGoogleSheetsConfig();
+      const waiting = gsLoadOutbox().length + allocLoadOutbox().length;
+      const waitingText = waiting === 0 ? '' : ` ${waiting} change${waiting === 1 ? ' is' : 's are'} waiting to be sent.`;
+      const readOnly = !!cfg.publicReadOnly && !gsAccessToken;
+      let title, text, action;
+      if (problem === 'offline') {
+        title = 'No internet connection';
+        text = !cfg.spreadsheetId ? 'Receipts are still saved on this device.'
+          : readOnly ? 'You are seeing the last rows read from the Google Sheet.'
+          : `Receipts you save now stay on this device and go to the Google Sheet when you are back online.${waitingText}`;
+        action = 'Try again';
+      } else if (problem === 'signin') {
+        title = connHadSignIn ? 'Google sign-in expired' : 'Not signed in to Google';
+        text = `Receipts you save now stay on this device until you sign in.${waitingText}`;
+        action = 'Sign in';
+      } else {
+        title = 'Google Sheet connection lost';
+        text = readOnly
+          ? `${connLastError} You are seeing the last rows read from the Google Sheet.`
+          : `${connLastError} Receipts you save now stay on this device, and the app keeps trying.${waitingText}`;
+        action = 'Try again';
+      }
+      // Only touch the text when it changes, so screen readers don't repeat the alert.
+      const set = (id, v) => { const el = document.getElementById(id); if (el.textContent !== v) el.textContent = v; };
+      set('conn-alert-title', title);
+      set('conn-alert-text', text);
+      set('conn-alert-action', action);
+      box.classList.toggle('is-signin', problem === 'signin');
+      box.classList.remove('hidden');
+      connPlaceAlert();
+    }
+
+    // Sits on top of the phone menu; the page and the toasts make room for it.
+    function connPlaceAlert() {
+      const box = document.getElementById('conn-alert');
+      const navHeight = document.querySelector('.mobile-nav')?.offsetHeight || 0; // 0 on wide screens
+      const height = box.offsetHeight; // 0 while hidden
+      box.style.bottom = `${navHeight}px`;
+      document.querySelector('main').style.marginBottom = height ? `${height}px` : '';
+      document.getElementById('toast-container').style.bottom = height && !navHeight ? `${height + 12}px` : '';
+    }
+
+    function connDismissAlert() {
+      connDismissedProblem = connShownProblem;
+      document.getElementById('conn-alert').classList.add('hidden');
+      connPlaceAlert();
+    }
+
+    function connIsTyping() {
+      return ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    }
+
+    // Sign-in leaves this page, so a half-typed entry would be lost.
+    function connHasUnsavedEntry() {
+      return ['donor-name', 'receipt-no', 'amount', 'alloc-donor'].some(id => document.getElementById(id)?.value.trim())
+        || currentDraftMaterials.length > 0 || allocDraftMaterials.length > 0;
+    }
+
+    async function connAlertAction() {
+      if (connCurrentProblem() === 'signin') {
+        if (connHasUnsavedEntry()) {
+          showToast('Save or clear the entry you are typing first. Signing in reloads the page; saved entries are kept and sent after you sign in.', 'info');
+          return;
+        }
+        launchRedirectOAuthFallback(getGoogleSheetsConfig().clientId);
+        return;
+      }
+      const btn = document.getElementById('conn-alert-action');
+      btn.disabled = true;
+      btn.textContent = 'Trying...';
+      try {
+        await connRecover();
+      } finally {
+        btn.disabled = false;
+        connRenderAlert();
+        if (connCurrentProblem()) showToast('Still not connected', 'error');
+      }
+    }
+
+    // Send what is waiting right away instead of sitting out the retry delay.
+    async function connRecover() {
+      if (navigator.onLine === false) return;
+      gsNextRetryAt = 0;
+      allocNextRetryAt = 0;
+      if (gsCanWrite()) {
+        if (gsLoadOutbox().length > 0) await gsFlushOutbox();
+        if (allocLoadOutbox().length > 0) await allocFlushOutbox();
+      }
+      if (connIsTyping()) await connProbe(); // a full read would redraw the form being typed in
+      else await pullFromGoogleSheet(true);
+    }
+
+    // Smallest possible request that proves the sheet can be reached.
+    async function connProbe() {
+      const cfg = getGoogleSheetsConfig();
+      if (connProbing || !cfg.spreadsheetId || (!gsAccessToken && !cfg.publicReadOnly)) return;
+      connProbing = true;
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), CONN_STALL_MS);
+      try {
+        if (gsAccessToken) await gsApi('?fields=spreadsheetId', { signal: ctl.signal });
+        else await pullFromPublicGoogleSheet(cfg.spreadsheetId, cfg.sheetName);
+        connReportSuccess();
+      } catch (err) {
+        connReportFailure(err);
+      } finally {
+        clearTimeout(timer);
+        connProbing = false;
+      }
+    }
+
+    function connCheck() {
+      // The sign-in lasts about an hour: say so when it ends, not at the next failed save.
+      if (gsAccessToken && connTokenExpiresAt && Date.now() >= connTokenExpiresAt) {
+        gsAccessToken = null;
+        try { sessionStorage.removeItem(GS_SESSION_TOKEN_KEY); } catch (e) {}
+      }
+      const now = Date.now();
+      connWriteStartedAt = gsWritesInFlight > 0 ? (connWriteStartedAt || now) : 0;
+      const stalled = [connPullStartedAt, connWriteStartedAt].some(t => t && now - t > CONN_STALL_MS);
+      if (stalled && connFailures < CONN_FAILURES_BEFORE_ALERT) connReportFailure('timeout', true);
+      else connRefresh();
+
+      if (navigator.onLine === false || document.hidden) return;
+      const wait = connFailures > 0 ? CONN_PROBE_FAILING_MS : CONN_PROBE_IDLE_MS;
+      if (now - connLastReportAt >= wait) connProbe();
+    }
+
+    function startConnectionMonitor() {
+      window.addEventListener('offline', connCheck);
+      window.addEventListener('resize', connPlaceAlert);
+      window.addEventListener('online', () => {
+        connFailures = 0;
+        connRefresh();
+        connRecover();
+      });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) connCheck(); });
+      setInterval(connCheck, CONN_CHECK_MS);
+      connCheck();
     }
 
     async function formatGoogleSheetDateColumn(spreadsheetId, sheetName, endRowIndex) {
@@ -5528,6 +5818,7 @@
 
     function allocSaveOutbox(ops) {
       try { localStorage.setItem(ALLOC_OUTBOX_KEY, JSON.stringify(ops)); } catch (e) {}
+      connRenderAlert();
     }
 
     // Every change is queued, signed in or not, and written when the sheet is writable.
@@ -5690,6 +5981,7 @@
               allocNextRetryAt = Date.now() + allocRetryDelayMs;
               allocRetryDelayMs = Math.min(allocRetryDelayMs * 2, 60000);
               allocLastError = err.message;
+              connReportFailure(err, true);
               return { ok: false, written, pending: allocLoadOutbox().length, error: err.message };
             }
           }
@@ -6764,6 +7056,7 @@
       fillSheetsConnectForm();
       trySilentGoogleReconnect();
       startGoogleSheetsAutoPull();
+      startConnectionMonitor();
       gsUpdatePendingIndicator();
       updateMaterialCatalogCountLabel();
 
