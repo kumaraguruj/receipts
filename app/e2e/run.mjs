@@ -384,7 +384,8 @@ const scenarios = {
         i % 4 ? '' : 'Toor Dal - 1 kg',
         '',
       ]);
-    const a = await device(sheet, { viewport: { width: 390, height: 844 } });
+    // 25 was the old default, saved by a device before 10 became the default.
+    const a = await device(sheet, { viewport: { width: 390, height: 844 }, local: { sass_list_page_sizes_v1: { 'all-receipts': 25 } } });
     await until('first read', async () => (await a.receiptNos()).length === count);
     const go = (id, to) => a.click(`#pager-${id} [data-page="${to}"]`);
     const text = (id, part) => a.textContent(`#pager-${id} .pg-${part}`);
@@ -392,11 +393,11 @@ const scenarios = {
     const first = async () => (await rows.first().locator('td').first().textContent()).trim();
 
     await a.tab('all-receipts');
-    assert.deepEqual([await rows.count(), await first(), await text('all-receipts', 'range')], [25, '128', '1–25 of 128']);
+    assert.deepEqual([await rows.count(), await first(), await text('all-receipts', 'range')], [10, '128', '1–10 of 128']);
     await go('all-receipts', 'next');
-    assert.deepEqual([await first(), await text('all-receipts', 'now')], ['103', 'Page 2 of 6']);
+    assert.deepEqual([await first(), await text('all-receipts', 'now')], ['118', 'Page 2 of 13']);
     await go('all-receipts', 'last');
-    assert.deepEqual([await rows.count(), await text('all-receipts', 'range')], [3, '126–128 of 128']);
+    assert.deepEqual([await rows.count(), await text('all-receipts', 'range')], [8, '121–128 of 128']);
     assert.match(await a.textContent('#view-all-receipts tfoot'), /128 rows.*12,800/s);
     assert.equal(await a.evaluate(() => document.activeElement.dataset.page), 'prev', 'focus stays in the pager');
     const top = (await rows.first().boundingBox()).y;
@@ -405,27 +406,26 @@ const scenarios = {
 
     // A sheet read keeps the page, or moves to the last one left.
     sheet.tabs.Receipts.push([129, '129', '24-12-2026', 'Donor 129', '', '', '', '', 'Cash', 100, '', '']);
-    await until('new row read', async () => (await text('all-receipts', 'range')) === '126–129 of 129');
+    await until('new row read', async () => (await text('all-receipts', 'range')) === '121–129 of 129');
     sheet.tabs.Receipts.splice(101);
-    await until('rows gone', async () => (await text('all-receipts', 'now')) === 'Page 4 of 4');
+    await until('rows gone', async () => (await text('all-receipts', 'now')) === 'Page 10 of 10');
 
-    await a.fill('#all-rcpt-search', 'donor 1');
-    assert.deepEqual([await rows.count(), await a.locator('#pager-all-receipts').count()], [12, 0], 'a short list has no pager');
+    await a.fill('#all-rcpt-search', 'donor 10');
+    assert.deepEqual([await rows.count(), await a.locator('#pager-all-receipts').count()], [2, 0], 'a short list has no pager');
     await a.fill('#all-rcpt-search', '');
-    assert.equal(await text('all-receipts', 'now'), 'Page 1 of 4', 'clearing the search does not return to the old page');
+    assert.equal(await text('all-receipts', 'now'), 'Page 1 of 10', 'clearing the search does not return to the old page');
     await go('all-receipts', 'next');
-    await a.selectOption('#pager-all-receipts select', '50');
-    assert.equal(await text('all-receipts', 'range'), '1–50 of 100');
+    await a.selectOption('#pager-all-receipts select', '15');
+    assert.equal(await text('all-receipts', 'range'), '1–15 of 100');
     await a.reload();
     await a.tab('all-receipts');
-    assert.equal(await rows.count(), 50, 'rows per page is remembered');
-    await a.selectOption('#pager-all-receipts select', '25');
+    assert.equal(await rows.count(), 15, 'rows per page is remembered');
 
     // The same book opens on its first page each time.
     for (let i = 0; i < 2; i++) {
       await a.tab('dashboard');
       await a.locator('#dashboard-bookwise-tbody tr').first().dblclick();
-      assert.equal(await text('all-receipts', 'range'), '1–25 of 50');
+      assert.equal(await text('all-receipts', 'range'), '1–15 of 50');
       await go('all-receipts', 'last');
     }
 

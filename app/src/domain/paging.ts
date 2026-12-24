@@ -9,11 +9,13 @@ interface ListSpec {
   compact?: boolean;
 }
 
-/** The ids are also the keys under which page sizes are saved, shared with the original app. */
+const ROW_CHOICES = [10, 15, 25, 50, 100] as const;
+
+/** The ids are also the keys under which page sizes are saved. */
 export const LISTS: Record<ListId, ListSpec> = {
-  'all-receipts': { label: 'All receipts', sizes: [25, 50, 100] },
-  requirements: { label: 'Requirements', sizes: [25, 50, 100] },
-  allocations: { label: 'Allocations', sizes: [10, 25, 50] },
+  'all-receipts': { label: 'All receipts', sizes: ROW_CHOICES },
+  requirements: { label: 'Requirements', sizes: ROW_CHOICES },
+  allocations: { label: 'Allocations', sizes: ROW_CHOICES },
   'alloc-coverage': { label: 'Allocated vs still needed', sizes: [10] },
   'dash-careoff': { label: 'Careoff performance', sizes: [10], compact: true },
   'dash-daily': { label: 'Date-wise collections', sizes: [5], compact: true },

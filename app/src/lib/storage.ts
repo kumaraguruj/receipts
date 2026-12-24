@@ -11,7 +11,8 @@ export const KEYS = {
   requirements: 'sass_requirements_sheet_v1',
   allocations: 'sass_allocations_2026_v1',
   allocationOutbox: 'sass_gs_alloc_outbox_v1',
-  pageSizes: 'sass_list_page_sizes_v1',
+  // v2: sizes saved while 25 was the default are left behind, so every device starts at 10.
+  pageSizes: 'sass_list_page_sizes_v2',
 } as const;
 
 export const SESSION_KEYS = {
