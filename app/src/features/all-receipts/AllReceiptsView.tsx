@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Pager, usePaged } from '../../components/Pager';
 import { openTab } from '../../actions/receipts';
 import { MultiSelect } from '../../components/MultiSelect';
 import { ReceiptTable } from '../../components/ReceiptTable';
@@ -20,6 +21,7 @@ export function AllReceiptsView() {
     [receipts, filters, search],
   );
   const newestFirst = useMemo(() => [...rows].reverse(), [rows]);
+  const paged = usePaged('all-receipts', newestFirst, JSON.stringify([search.trim().toLowerCase(), filters]));
   const total = formatINR(rows.reduce((sum, r) => sum + r.amount, 0));
   const filtered = search.trim() !== '' || hasFilters(filters);
 
@@ -34,7 +36,7 @@ export function AllReceiptsView() {
                 id="all-rcpt-count-badge"
                 className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-800 border border-brand-200 tabular-nums"
               >
-                Showing {rows.length} of {receipts.length}
+                {rows.length} of {receipts.length} receipts
               </span>
               <span
                 id="all-rcpt-total-badge"
@@ -134,7 +136,7 @@ export function AllReceiptsView() {
 
         <div className="rt-wrap overflow-x-auto max-h-[680px] overflow-y-auto">
           <ReceiptTable
-            rows={newestFirst}
+            rows={paged.rows}
             emptyText="No matching receipts found."
             minWidth="min-w-[1060px]"
             headPadding="py-3"
@@ -155,6 +157,7 @@ export function AllReceiptsView() {
             }
           />
         </div>
+        <Pager paged={paged} />
       </div>
     </div>
   );

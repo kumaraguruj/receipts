@@ -11,6 +11,7 @@ export const KEYS = {
   requirements: 'sass_requirements_sheet_v1',
   allocations: 'sass_allocations_2026_v1',
   allocationOutbox: 'sass_gs_alloc_outbox_v1',
+  pageSizes: 'sass_list_page_sizes_v1',
 } as const;
 
 export const SESSION_KEYS = {

@@ -348,9 +348,10 @@ const scenarios = {
     await book.click();
     await until('filtered', () => a.isVisible('#dash-active-filter-badge'));
     await a.click('#dash-reset-filter-btn');
+    await wait(500); // so the next click does not pair with the first one
     await book.dblclick();
     assert.match(await a.textContent('#all-rcpt-filter-book .ms-label'), /^Book 03/);
-    assert.equal((await a.textContent('#all-rcpt-count-badge')).trim(), 'Showing 2 of 2');
+    assert.equal((await a.textContent('#all-rcpt-count-badge')).trim(), '2 of 2 receipts');
     await a.tab('dashboard');
     await wait(600);
     assert.equal(await a.locator('#dash-active-filter-badge').count(), 0, 'dashboard stays unfiltered');
@@ -362,6 +363,86 @@ const scenarios = {
     await a.tab('dashboard');
     await wait(400);
     assert.equal(await a.locator('#dash-active-filter-badge').count(), 0);
+    return [a];
+  },
+
+  'long lists are paged': async sheet => {
+    const count = 128;
+    sheet.tabs.Receipts.splice(1);
+    for (let i = 1; i <= count; i++)
+      sheet.tabs.Receipts.push([
+        i,
+        String(i).padStart(3, '0'),
+        `${String(1 + (i % 23)).padStart(2, '0')}-12-2026`,
+        `Donor ${i}`,
+        '',
+        '',
+        '',
+        '',
+        'Cash',
+        100,
+        i % 4 ? '' : 'Toor Dal - 1 kg',
+        '',
+      ]);
+    const a = await device(sheet, { viewport: { width: 390, height: 844 } });
+    await until('first read', async () => (await a.receiptNos()).length === count);
+    const go = (id, to) => a.click(`#pager-${id} [data-page="${to}"]`);
+    const text = (id, part) => a.textContent(`#pager-${id} .pg-${part}`);
+    const rows = a.locator('#view-all-receipts tbody tr');
+    const first = async () => (await rows.first().locator('td').first().textContent()).trim();
+
+    await a.tab('all-receipts');
+    assert.deepEqual([await rows.count(), await first(), await text('all-receipts', 'range')], [25, '128', '1–25 of 128']);
+    await go('all-receipts', 'next');
+    assert.deepEqual([await first(), await text('all-receipts', 'now')], ['103', 'Page 2 of 6']);
+    await go('all-receipts', 'last');
+    assert.deepEqual([await rows.count(), await text('all-receipts', 'range')], [3, '126–128 of 128']);
+    assert.match(await a.textContent('#view-all-receipts tfoot'), /128 rows.*12,800/s);
+    assert.equal(await a.evaluate(() => document.activeElement.dataset.page), 'prev', 'focus stays in the pager');
+    const top = (await rows.first().boundingBox()).y;
+    const header = await a.locator('.app-header').boundingBox();
+    assert.ok(top >= header.y + header.height - 1 && top < 844, `first row in view, at ${top}`);
+
+    // A sheet read keeps the page, or moves to the last one left.
+    sheet.tabs.Receipts.push([129, '129', '24-12-2026', 'Donor 129', '', '', '', '', 'Cash', 100, '', '']);
+    await until('new row read', async () => (await text('all-receipts', 'range')) === '126–129 of 129');
+    sheet.tabs.Receipts.splice(101);
+    await until('rows gone', async () => (await text('all-receipts', 'now')) === 'Page 4 of 4');
+
+    await a.fill('#all-rcpt-search', 'donor 1');
+    assert.deepEqual([await rows.count(), await a.locator('#pager-all-receipts').count()], [12, 0], 'a short list has no pager');
+    await a.fill('#all-rcpt-search', '');
+    assert.equal(await text('all-receipts', 'now'), 'Page 1 of 4', 'clearing the search does not return to the old page');
+    await go('all-receipts', 'next');
+    await a.selectOption('#pager-all-receipts select', '50');
+    assert.equal(await text('all-receipts', 'range'), '1–50 of 100');
+    await a.reload();
+    await a.tab('all-receipts');
+    assert.equal(await rows.count(), 50, 'rows per page is remembered');
+    await a.selectOption('#pager-all-receipts select', '25');
+
+    // The same book opens on its first page each time.
+    for (let i = 0; i < 2; i++) {
+      await a.tab('dashboard');
+      await a.locator('#dashboard-bookwise-tbody tr').first().dblclick();
+      assert.equal(await text('all-receipts', 'range'), '1–25 of 50');
+      await go('all-receipts', 'last');
+    }
+
+    await a.tab('dashboard');
+    assert.equal(await a.locator('#dashboard-daily-list > div').count(), 5);
+    await go('dash-daily', 'last');
+    assert.equal(await a.locator('#dashboard-daily-list > div').count(), 3);
+    await a.check('#dash-show-empty-books');
+    await go('dash-books', 'last');
+    assert.match(await a.locator('#dashboard-bookwise-tbody tr').first().textContent(), /^Book 11/);
+    const wide = await a.evaluate(() =>
+      [...document.querySelectorAll('.pg')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth).map(e => e.id),
+    );
+    assert.deepEqual(wide, [], 'pagers fit a phone');
+    await a.tab('allocations');
+    await a.click('[data-cov-mode="all"]');
+    assert.equal(await a.locator('#alloc-coverage-body tr').count(), 2);
     return [a];
   },
 
@@ -378,10 +459,10 @@ const scenarios = {
     await a.tab('all-receipts');
     await a.click('#all-rcpt-filter-mode .ms-btn');
     await a.locator('.ms-opt', { hasText: 'Online' }).click();
-    assert.equal((await a.textContent('#all-rcpt-count-badge')).trim(), 'Showing 1 of 2');
+    assert.equal((await a.textContent('#all-rcpt-count-badge')).trim(), '1 of 2 receipts');
     await a.keyboard.press('Escape');
     await a.click('#all-rcpt-reset-btn');
-    assert.equal((await a.textContent('#all-rcpt-count-badge')).trim(), 'Showing 2 of 2');
+    assert.equal((await a.textContent('#all-rcpt-count-badge')).trim(), '2 of 2 receipts');
 
     await a.locator('[title="Send WhatsApp Receipt"]').first().click();
     await until('receipt image', () => a.locator('#wa-modal-receipt-img').evaluate(img => img.naturalWidth > 300));

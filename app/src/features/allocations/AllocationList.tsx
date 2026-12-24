@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Pager, usePaged } from '../../components/Pager';
 import { deleteAllocation, editAllocation, openAllocationReceipt, setAllocationStatus } from '../../actions/allocations';
 import { convertAllocation } from '../../actions/receipts';
 import { ALLOC_STATUSES, allocStatusLabel, filterAllocations } from '../../domain/allocations';
@@ -153,6 +154,7 @@ export function AllocationList({ coverage }: { coverage: readonly Coverage[] }) 
   const [making, setMaking] = useState(false);
 
   const list = useMemo(() => filterAllocations(allocations, status, search), [allocations, status, search]);
+  const paged = usePaged('allocations', list, `${status}|${search.trim().toLowerCase()}`);
   const byItem = useMemo(() => new Map(coverage.map(c => [c.id, c])), [coverage]);
   const allocated = coverage.filter(c => c.pledged > 0);
   const over = allocated.filter(c => c.free < 0).length;
@@ -245,10 +247,11 @@ export function AllocationList({ coverage }: { coverage: readonly Coverage[] }) 
               : 'No allocations match this filter.'}
           </div>
         )}
-        {list.map(a => (
+        {paged.rows.map(a => (
           <AllocationCard key={a.id} allocation={a} coverage={byItem} />
         ))}
       </div>
+      <Pager paged={paged} />
     </section>
   );
 }

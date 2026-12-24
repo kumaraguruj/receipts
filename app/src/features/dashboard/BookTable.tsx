@@ -1,8 +1,10 @@
 import { useRef } from 'react';
+import { Pager, usePaged } from '../../components/Pager';
 import { openBookInRegister } from '../../actions/receipts';
 import { RECEIPTS_PER_BOOK } from '../../domain/catalog';
 import { bookwiseTSV, type BookRow, type GroupTotals } from '../../domain/dashboard';
 import { formatINR } from '../../domain/format';
+import type { ReceiptFilters } from '../../domain/receipts';
 import type { Receipt } from '../../domain/types';
 import { copyText } from '../../lib/browser';
 import { getState, setState, useStore } from '../../state/store';
@@ -22,23 +24,23 @@ function toggleBookFilter(bookNo: number): void {
 
 /** One click filters the dashboard by that book; a second click opens it in All Receipts instead. */
 function useBookClicks(): (bookNo: number) => void {
-  const last = useRef<{ bookNo: number; at: number; timer: ReturnType<typeof setTimeout>; filtered: boolean } | null>(null);
+  const last = useRef<{ bookNo: number; at: number; timer: ReturnType<typeof setTimeout>; before: ReceiptFilters | null } | null>(null);
   return bookNo => {
     const prev = last.current;
     const now = Date.now();
     if (prev?.bookNo === bookNo && now - prev.at <= DOUBLE_CLICK_MS) {
       last.current = null;
       clearTimeout(prev.timer);
-      if (prev.filtered) toggleBookFilter(bookNo); // a slow double-click: undo what the first click did
+      if (prev.before) setState({ dashFilters: prev.before }); // a slow double-click: undo what the first click did
       openBookInRegister(bookNo);
       return;
     }
     const click = {
       bookNo,
       at: now,
-      filtered: false,
+      before: null as ReceiptFilters | null,
       timer: setTimeout(() => {
-        click.filtered = true;
+        click.before = getState().dashFilters;
         toggleBookFilter(bookNo);
       }, FILTER_DELAY_MS),
     };
@@ -50,6 +52,8 @@ export function BookTable({ books, list }: { books: readonly BookRow[]; list: re
   const showEmpty = useStore(s => s.dashEmptyBooks);
   const clickBook = useBookClicks();
   const visible = showEmpty ? books : books.filter(b => b.count > 0);
+  const filterKey = useStore(s => JSON.stringify(s.dashFilters));
+  const paged = usePaged('dash-books', visible, `${filterKey}|${showEmpty}`);
   const sum = (key: keyof GroupTotals) => books.reduce((s, b) => s + b[key], 0);
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
@@ -106,7 +110,7 @@ export function BookTable({ books, list }: { books: readonly BookRow[]; list: re
             </tr>
           </thead>
           <tbody id="dashboard-bookwise-tbody" className="divide-y divide-slate-200">
-            {visible.map(b => (
+            {paged.rows.map(b => (
               <tr
                 key={b.bookNo}
                 onClick={() => clickBook(b.bookNo)}
@@ -146,6 +150,7 @@ export function BookTable({ books, list }: { books: readonly BookRow[]; list: re
           </tfoot>
         </table>
       </div>
+      <Pager paged={paged} />
     </div>
   );
 }

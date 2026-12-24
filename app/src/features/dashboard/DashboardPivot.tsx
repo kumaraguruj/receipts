@@ -1,3 +1,4 @@
+import { Pager, usePaged } from '../../components/Pager';
 import { openTab } from '../../actions/receipts';
 import { careoffPivotTSV, percentOf, rankCareoffs, type DashboardData } from '../../domain/dashboard';
 import { formatINR } from '../../domain/format';
@@ -14,6 +15,8 @@ export function DashboardPivot({ data, list }: { data: DashboardData; list: read
   const showAll = useStore(s => s.dashAllCareoffs);
   const { totals } = data;
   const careoffs = rankCareoffs(data.careoffs, showAll);
+  const filterKey = useStore(s => JSON.stringify(s.dashFilters));
+  const paged = usePaged('dash-pivot', careoffs, `${filterKey}|${showAll}`);
   const count = data.progress.length;
   const tracked = data.progress.filter(p => p.received > 0 || p.required >= LARGE_QTY).slice(0, MAX_METERS);
   return (
@@ -49,7 +52,7 @@ export function DashboardPivot({ data, list }: { data: DashboardData; list: read
               </tr>
             </thead>
             <tbody id="dashboard-pivot-tbody" className="divide-y divide-slate-200">
-              {careoffs.map(c => (
+              {paged.rows.map(c => (
                 <tr key={c.name}>
                   <td className="py-2 px-3 font-semibold text-slatex-900">{c.name}</td>
                   <td className="py-2 px-2.5 text-right font-mono text-xs text-emerald-700 tabular-nums">{c.cash ? formatINR(c.cash) : '—'}</td>
@@ -74,6 +77,7 @@ export function DashboardPivot({ data, list }: { data: DashboardData; list: read
             </tfoot>
           </table>
         </div>
+        <Pager paged={paged} />
       </div>
       <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 min-w-0">
         <div>

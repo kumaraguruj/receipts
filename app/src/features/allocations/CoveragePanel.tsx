@@ -1,3 +1,4 @@
+import { Pager, usePaged } from '../../components/Pager';
 import { rateUnit, summarizeCoverage, valueOf, valueTotals, type CoverageMode } from '../../domain/allocations';
 import { formatINR, plural } from '../../domain/format';
 import type { Coverage } from '../../domain/types';
@@ -21,6 +22,7 @@ export function CoveragePanel({ coverage }: { coverage: readonly Coverage[] }) {
   const { rows, allocated, over, unallocated } = summarizeCoverage(coverage, mode);
   // On screen the tightest items come first; the full list stays in item order.
   const ordered = mode === 'all' ? rows : [...rows].sort((a, b) => a.free - b.free || a.id - b.id);
+  const paged = usePaged('alloc-coverage', ordered, mode);
   const totals = valueTotals(rows);
 
   return (
@@ -77,7 +79,7 @@ export function CoveragePanel({ coverage }: { coverage: readonly Coverage[] }) {
                 </td>
               </tr>
             )}
-            {ordered.map(c => (
+            {paged.rows.map(c => (
               <tr key={c.id}>
                 <td className="py-2 px-4">
                   <span className="font-semibold text-slatex-900">{c.en}</span>{' '}
@@ -112,6 +114,7 @@ export function CoveragePanel({ coverage }: { coverage: readonly Coverage[] }) {
           )}
         </table>
       </div>
+      <Pager paged={paged} />
     </div>
   );
 }

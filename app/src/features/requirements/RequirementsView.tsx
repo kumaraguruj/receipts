@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Pager, usePaged } from '../../components/Pager';
 import { logDonation } from '../../actions/receipts';
 import { computeCoverage } from '../../domain/allocations';
 import { matchesItemQuery } from '../../domain/requirements';
@@ -19,6 +20,7 @@ export function RequirementsView() {
   const status = useStore(s => s.reqStatus);
   const progress = useMemo(() => computeCoverage(catalog, receipts, allocations), [catalog, receipts, allocations]);
   const shown = progress.filter(p => (status === 'ALL' || p.status === status) && matchesItemQuery(p, search));
+  const paged = usePaged('requirements', shown, `${status}|${search.trim().toLowerCase()}`);
   const count = catalog.length;
   return (
     <div id="view-requirements" className="space-y-4">
@@ -80,7 +82,7 @@ export function RequirementsView() {
               </tr>
             </thead>
             <tbody id="requirements-table-body" className="divide-y divide-slate-200 text-xs sm:text-sm">
-              {shown.map(item => (
+              {paged.rows.map(item => (
                 <tr key={item.id} className="hover:bg-slate-50/80 transition">
                   <td className="py-2.5 px-4 font-mono text-xs text-slate-400 tabular-nums">{item.id}</td>
                   <td data-label="Item (English &amp; Tamil)" className="rt-full py-2.5 px-4">
@@ -121,6 +123,7 @@ export function RequirementsView() {
             </tbody>
           </table>
         </div>
+        <Pager paged={paged} />
       </div>
     </div>
   );

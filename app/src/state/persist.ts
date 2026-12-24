@@ -1,5 +1,6 @@
 import { normalizeAllocation } from '../domain/allocations';
 import { INITIAL_RECEIPTS } from '../domain/catalog';
+import { validPageSizes } from '../domain/paging';
 import { normalizeReceipts } from '../domain/receipts';
 import type { Allocation, AllocationOp, CatalogItem, Receipt, ReceiptOp, SheetConfig } from '../domain/types';
 import { KEYS, readLocal, readLocalArray, removeKey, writeLocal } from '../lib/storage';
@@ -66,6 +67,7 @@ export function loadPersisted(): void {
   const saved = readLocalArray<unknown>(KEYS.receipts);
   setState({
     config,
+    pageSizes: validPageSizes(readLocal<unknown>(KEYS.pageSizes, null)),
     receiptOutbox: loadReceiptOutbox(),
     allocationOutbox: loadAllocationOutbox(),
     allocations: readLocalArray<Record<string, unknown>>(KEYS.allocations)

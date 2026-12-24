@@ -10,6 +10,7 @@ import { syncAllocations } from '../sync/allocationSync';
 import { canRead, canWrite } from '../sync/connection';
 import { markAllocationConverted } from './allocations';
 import { autoSendReceipt } from './whatsapp';
+import { setListPage } from '../state/paging';
 
 export function openTab(tab: TabId): void {
   setState({ tab });
@@ -19,6 +20,7 @@ export function openTab(tab: TabId): void {
 /** Shows a whole receipt book: other filters are cleared so they cannot hide any of its receipts. */
 export function openBookInRegister(bookNo: number): void {
   setState({ registerSearch: '', registerFilters: { ...NO_FILTERS, books: [String(bookNo)] } });
+  setListPage('all-receipts', null); // the same book may have been left on a later page
   openTab('all-receipts');
   setTimeout(() => window.scrollTo(0, 0), 0);
 }

@@ -3,6 +3,8 @@ import type { CoverageMode } from '../domain/allocations';
 import { BUILT_IN_CATALOG } from '../domain/catalog';
 import { NO_FILTERS, type ReceiptFilters } from '../domain/receipts';
 import type { Allocation, AllocationOp, AllocationStatus, CatalogItem, Material, Receipt, ReceiptOp, RequirementStatus, SheetConfig } from '../domain/types';
+import type { ListId } from '../domain/paging';
+import type { ListPage } from './paging';
 import { getTodayISO, toDisplayDate } from '../domain/format';
 
 export type TabId = 'receipts' | 'all-receipts' | 'dashboard' | 'requirements' | 'allocations' | 'export';
@@ -121,6 +123,8 @@ export interface AppState {
   allocStatus: AllocationStatus | 'All';
   allocSearch: string;
   coverageMode: CoverageMode;
+  listPages: Partial<Record<ListId, ListPage>>;
+  pageSizes: Partial<Record<ListId, number>>;
 }
 
 export const useStore = create<AppState>()(() => ({
@@ -159,6 +163,8 @@ export const useStore = create<AppState>()(() => ({
   allocStatus: 'Pledged',
   allocSearch: '',
   coverageMode: 'pledged',
+  listPages: {},
+  pageSizes: {},
 }));
 
 export const getState = useStore.getState;

@@ -1,3 +1,4 @@
+import { Pager, usePaged } from '../../components/Pager';
 import { openTab } from '../../actions/receipts';
 import { ModeBadge } from '../../components/ReceiptTable';
 import { CAREOFF_CATALOG } from '../../domain/catalog';
@@ -10,6 +11,10 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
   const showAll = useStore(s => s.dashAllCareoffs);
   const { totals } = data;
   const careoffs = rankCareoffs(data.careoffs, showAll);
+  const filterKey = useStore(s => JSON.stringify(s.dashFilters));
+  const careoffPage = usePaged('dash-careoff', careoffs, `${filterKey}|${showAll}`);
+  const dayPage = usePaged('dash-daily', data.days, filterKey);
+  const materialPage = usePaged('dash-materials', data.materialLog, filterKey);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:items-start">
       <div className="lg:col-span-4 space-y-4 sm:space-y-6 min-w-0">
@@ -101,7 +106,7 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
               </tr>
             </thead>
             <tbody id="dashboard-careoff-tbody" className="divide-y divide-slate-200">
-              {careoffs.map(c => (
+              {careoffPage.rows.map(c => (
                 <tr key={c.name}>
                   <td className="py-2 px-3 font-semibold text-slatex-900">{c.name}</td>
                   <td className="py-2 px-2 text-right font-mono text-xs tabular-nums">{c.count}</td>
@@ -113,6 +118,7 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
             </tbody>
           </table>
         </div>
+        <Pager paged={careoffPage} />
       </div>
       <div className="lg:col-span-3 space-y-4 sm:space-y-6 min-w-0">
         <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
@@ -122,8 +128,8 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
               {data.days.length} days
             </span>
           </div>
-          <div id="dashboard-daily-list" className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-            {data.days.map(d => (
+          <div id="dashboard-daily-list" className="space-y-2">
+            {dayPage.rows.map(d => (
               <div key={d.date} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
                 <div>
                   <span className="font-mono font-semibold text-slatex-900">{toDisplayDate(d.date)}</span>{' '}
@@ -133,6 +139,7 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
               </div>
             ))}
           </div>
+          <Pager paged={dayPage} />
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0">
           <div className="flex items-center justify-between mb-3">
@@ -141,9 +148,9 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
               Full Catalog &rarr;
             </button>
           </div>
-          <div id="dashboard-materials-received" className="space-y-2 max-h-[210px] overflow-y-auto pr-1">
+          <div id="dashboard-materials-received" className="space-y-2">
             {data.materialLog.length === 0 && <p className="text-xs text-slate-400 py-3 text-center">No materials logged yet.</p>}
-            {data.materialLog.map((m, i) => (
+            {materialPage.rows.map((m, i) => (
               <div key={i} className="p-2 rounded-lg bg-amber-50/60 border border-amber-200/70 text-xs">
                 <p className="font-semibold text-amber-950">{m.item}</p>
                 <p className="text-[11px] text-amber-800/80 mt-0.5">
@@ -152,6 +159,7 @@ export function DashboardAnalytics({ data }: { data: DashboardData }) {
               </div>
             ))}
           </div>
+          <Pager paged={materialPage} />
         </div>
       </div>
     </div>

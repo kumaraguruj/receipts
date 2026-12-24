@@ -440,6 +440,111 @@ main {
   }
 }
 
+/* List pager: First / Previous / Next / Last under long lists */
+.pg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: 0.75rem;
+  color: #475569;
+}
+.pg[hidden] {
+  display: none;
+}
+.pg-info {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.pg-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pg-size select {
+  min-height: 36px;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pg-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.pg-nav button {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #312e81;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pg-nav button:hover:not(:disabled) {
+  background: #eef2ff;
+  border-color: #a5b4fc;
+}
+.pg-nav button:disabled {
+  color: #94a3b8;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  cursor: default;
+}
+.pg-now {
+  padding: 0 0.35rem;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pg-compact {
+  padding: 0.6rem 0 0;
+  margin-top: 0.6rem;
+  justify-content: center;
+}
+.pg-compact .pg-nav button {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+}
+@media (max-width: 639px) {
+  .pg {
+    justify-content: center;
+  }
+  .pg:not(.pg-compact) .pg-info {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pg:not(.pg-compact) .pg-nav {
+    width: 100%;
+  }
+  .pg-nav button,
+  .pg-compact .pg-nav button {
+    min-height: 44px;
+    min-width: 40px;
+  }
+  .pg:not(.pg-compact) .pg-nav button {
+    flex: 1 1 0;
+    padding: 0.3rem 0.25rem;
+  }
+}
+
 /* Wide tables become stacked cards on phones (labels come from the table components) */
 @media (max-width: 639px) {
   .rt-wrap {
